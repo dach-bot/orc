@@ -1,0 +1,17 @@
+{
+  "name": "claude-skills",
+  "version": "0.1.0",
+  "description": "Local marketplace for personal Claude Code plugins",
+  "owner": {
+    "name": "Alex Gaziev"
+  },
+  "plugins": [
+    {
+      "name": "orc",
+      "source": "./",
+      "description": "Multi-agent orchestration toolkit — research, plan, implement, review, and adversarial analysis via /orc:run",
+      "version": "0.1.0",
+      "keywords": ["orchestration", "multi-agent", "research", "planning", "code-review"]
+    }
+  ]
+}
