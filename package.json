@@ -1,0 +1,11 @@
+{
+  "name": "orc-pi",
+  "version": "0.4.0",
+  "description": "Orc multi-agent orchestration workflow packaged as a Pi skill",
+  "keywords": ["pi-package", "skill", "orchestration", "multi-agent", "research", "planning", "code-review"],
+  "author": { "name": "Alex Gaziev" },
+  "files": ["README.md", "CHANGELOG.md", "install-pi.sh", "pi/skills", "pi/agents", "skills", "agents", "scripts", ".claude-plugin", "install.sh"],
+  "pi": {
+    "skills": ["./pi/skills"]
+  }
+}

@@ -1,9 +1,9 @@
 {
   "name": "orc",
-  "version": "0.1.0",
-  "description": "Multi-agent orchestration toolkit — research, plan, implement, review, and adversarial analysis via /orc:run",
+  "version": "0.2.0",
+  "description": "Multi-agent orchestration: /orc:loop takes one change to commit-ready with triaged two-family review; /orc:run routes research, feature, bug-fix and branch-review workflows",
   "author": {
     "name": "Alex Gaziev"
   },
-  "keywords": ["orchestration", "multi-agent", "research", "planning", "code-review"]
+  "keywords": ["orchestration", "multi-agent", "code-review", "build-loop", "planning"]
 }

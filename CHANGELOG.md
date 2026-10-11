@@ -1,0 +1,38 @@
+# Changelog
+
+## 0.2.0 — 2026-10-09
+
+The worker → reviewer + sceptic → fix loop that people ran by hand produced over-engineered changes
+and comment-heavy PRs. A review of the harness traced this to the loop having no stop rule other
+than "every critic is silent", to critics that are structurally biased toward findings, and to a
+comment trim that ran too late and protected the comments the loop produced.
+
+- **New `/orc:loop` skill** (the build loop): contract, orchestrator-owned triage
+  (FIX / FOLLOW-UP / REJECT), fix only blocking findings, delta-scoped re-review, at most two fix
+  rounds, trim before review, decision log in the plan instead of code comments.
+- **`/orc:run` is now a skill** (`skills/run/SKILL.md`), shortened. Implementation phases run
+  through the build loop. W4/W5 stay removed. W6 writes `REVIEW.md` with triaged findings.
+- **Agents rewritten** to say what to do rather than what to fear:
+  - The reviewer and sceptic take a contract and a decision log, and need a concrete failure scenario
+    for every finding.
+  - The reviewer marks whether the change caused each finding and has a "Simplify" section; the
+    sceptic has "Simpler alternative" and "Pre-existing" sections.
+  - The worker carries the comment policy and a simplicity rule, and reports its reasoning instead
+    of writing it into comments.
+  - The planner adds acceptance, out-of-scope and size estimate.
+  - The session analyzer proposes at most ten lessons and prefers editing existing rules.
+- **The trimmer works on a dirty tree:** it snapshots the working tree, verifies against the
+  snapshot, and restores from it. It applies a burden-of-proof-on-keeping policy and falls back to
+  editing itself when Codex is missing.
+- **Loop triage adds RIDE-ALONG** for simplifications and cheap MINORs: they never start a round.
+- **Scripts:**
+  - `scripts/snapshot.sh` captures a working-tree tree id without touching the index.
+  - `scripts/diff-stats.sh` reports production, test and comment lines and the longest comment blocks.
+  - `scripts/sync-mirrors.sh` generates the Pi and Codex copies from the Claude sources.
+  - New `install-codex.sh`.
+- **Single source:** `pi/` and `codex/` are generated and gitignored, so the copies can't drift.
+
+## 0.1.0 — 2026-04-15
+
+Initial plugin: `/orc:run` with W1–W7 and the researcher, planner, worker, reviewer, sceptic and
+session-analyzer agents.
