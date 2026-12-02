@@ -19,7 +19,9 @@ substitute your own review, and don't relay agy's claims unchecked.
   stderr to separate scratch files (agy prints notices on stderr). Read the JSON's `status`,
   `response` and `denied_actions` with `jq`; don't paste a raw transcript.
 - In headless plan mode agy reads files and searches the web, but **never runs shell commands**: it
-  only proposes them. So never ask it to run `git diff`. Write the diff to a scratch file inside the
+  only proposes them, and an attempted command can end the turn with an empty reply. Start every
+  prompt with "Do not run shell commands or tests; use only your file-viewing tools." Never ask it
+  to run `git diff`. Write the diff to a scratch file inside the
   repo first (`git diff <from> <to> > <repo scratch dir>/agy-diff.patch`) and name that file in the
   prompt.
 - Allow web reads for research with a per-session `--settings` JSON:
