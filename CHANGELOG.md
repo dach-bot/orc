@@ -6,6 +6,8 @@
   It runs agy in plan mode, which can't edit, with `--output-format json`. It has three modes: review
   (the same inputs as `codex-reviewer` Mode B), challenge (a plan or proposal) and research (one
   bounded question). It verifies agy's claims before reporting them.
+  In headless plan mode agy reads files and the web but never runs shell commands, so the agent hands
+  it the diff as a patch file and allows web domains per session with `--settings`.
 - **`/orc:loop`** adds agy to the high-risk challenge in step 0, and reviews with it in step 2 for
   high-risk changes or when Codex is unavailable or wrote the change.
 - **`/orc:run`** uses agy for one W1 research question, in the W1 challenge, and in high-risk W6
