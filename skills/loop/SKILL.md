@@ -1,6 +1,6 @@
 ---
 name: loop
-description: Build loop for one change — implement, trim, review with two model families, triage, fix only what blocks, stop. Use when the user asks to implement something "with the loop", "review/sceptic until solid", or to take an approved plan or milestone to commit-ready.
+description: Build loop for one change — implement, trim, review with two or three model families, triage, fix only what blocks, stop. Use when the user asks to implement something "with the loop", "review/sceptic until solid", or to take an approved plan or milestone to commit-ready.
 argument-hint: <task, plan path, or milestone>
 ---
 
@@ -60,11 +60,13 @@ is genuinely unclear; one question, with options.
 
 Then run `snapshot.sh` and note the tree id it prints as **BASE**, the state before this loop.
 Shell variables don't survive between Bash calls, so keep every snapshot id in your own notes and
-in the decision log. Check once whether Codex is available (`command -v codex`).
+in the decision log. Check once whether Codex and agy are available (`command -v codex`,
+`command -v agy`).
 
 **High risk only:** before implementing, send the approach to `orc:sceptic` (and to
-`orc:codex-reviewer` in Mode B, in parallel, when available). Triage their findings the same way as
-in step 3, and update the contract with what you accept. Skip this for low-risk work.
+`orc:codex-reviewer` in Mode B and `orc:agy-reviewer` in challenge mode, in parallel, when
+available). Triage their findings the same way as in step 3, and update the contract with what you
+accept. Skip this for low-risk work.
 
 ## Step 1 — Implement
 
@@ -87,13 +89,16 @@ only touches comments this loop added and reviewers see the code as it will ship
 - `orc:codex-reviewer` in Mode B with the same three inputs, when Codex is available. A different
   model family is the point. If Codex wrote the change, use `orc:reviewer` alone with the
   `orc:sceptic` in its place.
+- `orc:agy-reviewer` in review mode with the same three inputs, when agy is available: a third
+  family (Gemini). Use it for high-risk changes, and whenever Codex is unavailable or wrote the
+  change. For low-risk work it is optional.
 
 Add `orc:sceptic` on the code only when the contract says high risk.
 
 ## Step 3 — Triage
 
 Do this yourself, from the code, not from the reviewers' labels. Merge duplicates and tag sources
-(`[reviewer]`, `[codex]`, `[both]`). For every finding decide exactly one:
+(`[reviewer]`, `[codex]`, `[agy]`, or several). For every finding decide exactly one:
 
 - **FIX (blocking):** this change causes a correctness, security, data-integrity or acceptance
   failure in a realistic case, and you can state the failure scenario. Re-grade the severity

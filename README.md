@@ -5,7 +5,7 @@ agents and keeps the decisions for itself.
 
 | Skill | What it does |
 |-------|--------------|
-| `/orc:loop <task or milestone>` | **Build loop.** Takes one change to commit-ready: contract → implement → trim → review with two model families → triage → fix only blocking findings → verify the delta → stop. At most two fix rounds. |
+| `/orc:loop <task or milestone>` | **Build loop.** Takes one change to commit-ready: contract → implement → trim → review with two or three model families → triage → fix only blocking findings → verify the delta → stop. At most two fix rounds. |
 | `/orc:run <task>` | **Workflow router.** Adversarial research (W1), feature (W2), bug fix (W3), branch review (W6), comment trim (W7), session mining. Implementation steps run through the build loop. |
 
 ## Why the build loop looks like this
@@ -44,6 +44,7 @@ counters that structurally:
 | `orc:reviewer` | Correctness review against the contract, plus what to delete. Read-only | Opus |
 | `orc:sceptic` | Tries to break a proposal, plan or high-risk change. Read-only | Opus |
 | `orc:codex-reviewer` | The same review from the Codex CLI, verified against the code | Sonnet driving Codex |
+| `orc:agy-reviewer` | A third family: review, plan challenge or research question from the agy CLI (Gemini) | Sonnet driving agy |
 | `orc:codex-trimmer` | Cuts comment slop through Codex (or itself), verified comment-only against a working-tree snapshot | Sonnet driving Codex |
 | `orc:session-analyzer` | Proposes at most ten lessons from a session, and where each belongs | Opus |
 
@@ -64,6 +65,9 @@ After editing an agent or skill, rerun the matching install script (or `scripts/
 Optional: the [Codex CLI](https://github.com/openai/codex) (`codex login`) for the cross-model
 reviewer and trimmer. Without it those passes are skipped and the orchestrator says so. Allowlist
 `Bash(codex:*)` to avoid a permission prompt per run.
+
+Optional: the Antigravity CLI (`agy`, signed in) for the third-family pass, Gemini 4 Hydrogen by
+default. It runs with `--mode plan`, which proposes instead of editing. Allowlist `Bash(agy:*)`.
 
 ## Codex CLI notes
 

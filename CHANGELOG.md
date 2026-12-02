@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-02
+
+- **New `orc:agy-reviewer` agent**: a third model family (Gemini through the Antigravity CLI, `agy`).
+  It runs agy in plan mode, which can't edit, with `--output-format json`. It has three modes: review
+  (the same inputs as `codex-reviewer` Mode B), challenge (a plan or proposal) and research (one
+  bounded question). It verifies agy's claims before reporting them.
+- **`/orc:loop`** adds agy to the high-risk challenge in step 0, and reviews with it in step 2 for
+  high-risk changes or when Codex is unavailable or wrote the change.
+- **`/orc:run`** uses agy for one W1 research question, in the W1 challenge, and in high-risk W6
+  branch reviews.
+
 ## 0.2.0 — 2026-10-09
 
 The worker → reviewer + sceptic → fix loop that people ran by hand produced over-engineered changes
