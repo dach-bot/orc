@@ -175,6 +175,8 @@ Report to the user:
 
 - **Result:** what now works, with what you ran and saw, or "built, not accepted" and why.
 - **Your steps:** everything only the user can do, once, in one block they can paste.
+  If this was the last piece of the work and `orc:list` applies (its "When to make it"), run it first and
+  give the link here instead.
 - **Size and rounds:** lines against the estimate, how many rounds, and what each fixed.
 - **Not fixed:** follow-ups, disputed and rejected findings, one line each, and which reviews didn't run.
-- **Next:** commit or PR.
+- **Next:** commit or PR. Once the user's answer is carried out, check again whether `orc:list` applies.

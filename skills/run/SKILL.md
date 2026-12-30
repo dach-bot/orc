@@ -117,3 +117,4 @@ change, such as dropping a reviewer or building a small eval suite.
 - Review verdicts are **Solid**, or **Blocking issues**: list them.
 - For a shared interface, include a caller table: call path, new parameter passed, behaviour change.
 - Keep the user posted with short status lines. Findings go in files; the chat gets the summary.
+- At the very end of a workflow, run `orc:list` if it applies (its "When to make it").

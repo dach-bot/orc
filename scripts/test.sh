@@ -402,6 +402,71 @@ test_ext_leaves_the_tree_alone() {
   is "$("$scripts/snapshot.sh")" "$tree"
 }
 
+# --- list-page.sh
+
+good_list() {
+  command -v jq > /dev/null || skip "no jq"
+  cat > good.json <<'JSON'
+{"id": "a", "title": "Ship </script> & \"go\" %DATA%", "result": "It works.", "conversation": "claude --resume 1",
+ "summary": [{"title": "Done", "short": ["One line."], "long": ["All <!--<script> of it."]}],
+ "steps": [
+  {"id": "merge", "title": "Merge", "run": "git push origin <branch> && echo '$&'", "expect": "Merged", "fail": [{"if": "Red", "then": "Rerun"}]},
+  {"id": "tell", "title": "Tell", "do": "Post it.", "expect": "A post", "fail": [{"if": "No access", "then": "Ask"}]}]}
+JSON
+}
+
+test_list_page() {
+  good_list
+  is "$("$scripts/list-page.sh" good.json)" "$PWD/good.html"
+  has "$(cat good.html)" "<title>Ship &lt;/script&gt; &amp; &quot;go&quot; %DATA%</title>"
+  sed -n '/id="data">$/{n;p;}' good.html > data
+  is "$(jq -cS . data)" "$(jq -cS . good.json)"
+  lacks "$(cat data)" "<"
+  is "$(grep -c '</script>' good.html)" "$(grep -c '</script>' "$ROOT/skills/list/page.html")"
+}
+
+# refused <jq edit of the good list> <expected message>
+refused() {
+  local rc=0
+  jq "$1" good.json > bad.json
+  "$scripts/list-page.sh" bad.json > out 2> err || rc=$?
+  is "$rc $(cat out) $(cat err)" "1  list-page: $2"
+  [[ ! -e bad.html ]] || { echo "wrote a page for: $1"; exit 1; }
+}
+
+test_list_bad_data() {
+  good_list
+  refused 'del(.result)' "result is missing or not text"
+  refused '.summary = []' "summary is missing or empty"
+  refused 'del(.steps)' "steps is missing or empty"
+  refused 'del(.summary[0].long)' "summary entry 1: long is missing or not a list of texts"
+  refused 'del(.steps[1].expect)' "step tell: expect is missing or not text"
+  refused 'del(.steps[1].do)' "step tell: do and run are both missing"
+  refused '.steps[0].fail = []' "step merge: fail has no branch"
+  refused '.steps[0].carefull = "x"' "step merge: carefull is not a known field"
+  refused '.steps[0].done = "true"' "step merge: done is not true or false"
+  refused '.steps[0].fail[0].runn = "x"' "step merge: fail branch 1: runn is not a known field"
+  refused '.summary[0].flwo = ["x"]' "summary entry 1: flwo is not a known field"
+  refused 'del(.steps[0].fail[0].then)' "step merge: fail branch 1: then is missing or not text"
+  refused 'del(.steps[1].id)' "step 2: id is missing or not text"
+  refused '.steps[1].id = "merge"' "step merge: 2 steps have this id"
+  refused 'del(.steps[].expect)' "step merge: expect is missing or not text
+list-page: step tell: expect is missing or not text"
+}
+
+test_list_not_json() {
+  good_list
+  local rc=0
+  printf '{"id": "a",\n "steps": [}\n' > bad.json
+  "$scripts/list-page.sh" bad.json > out 2> err || rc=$?
+  is "$rc $(cat out) $(wc -l < err | tr -d ' ')" "1  1"
+  has "$(cat err)" "list-page: not valid JSON"
+  [[ ! -e bad.html ]] || { echo "wrote a page"; exit 1; }
+  rc=0
+  "$scripts/list-page.sh" 2> /dev/null || rc=$?
+  is "$rc" 2
+}
+
 # --- agents, skills and mirrors
 
 copy_with_mirrors() {
