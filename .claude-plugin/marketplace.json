@@ -1,6 +1,6 @@
 {
   "name": "claude-skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local marketplace for personal Claude Code plugins",
   "owner": {
     "name": "Alex Gaziev"
@@ -10,7 +10,7 @@
       "name": "orc",
       "source": "./",
       "description": "Multi-agent orchestration: /orc:loop (build loop with triaged two-family review) and /orc:run (workflow router)",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "keywords": ["orchestration", "multi-agent", "code-review", "build-loop", "planning"]
     }
   ]

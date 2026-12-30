@@ -51,13 +51,15 @@ fixed, and when to stop.
 | `orc:reviewer` | Correctness review of a diff against its contract, plus what to delete |
 | `orc:sceptic` | Trying to break a proposal, plan or high-risk change |
 | `orc:codex-reviewer` | The same review from a different model family (Codex CLI) |
+| `orc:agy-reviewer` | A third family (Gemini through the agy CLI): review, plan challenge or a research question |
 | `orc:codex-trimmer` | Cutting comment slop from a change, verified comment-only |
 | `orc:session-analyzer` | Proposing the few lessons worth keeping from a session |
 
-**Codex.** Check once with `command -v codex`. Always go through the two `codex-*` agents, never call
-`codex` inline: its transcript is long. If it's unavailable, run without it and say so; never claim an
-independent review that didn't happen. A finding both model families reached independently deserves
-more weight. When they contradict each other on something checkable, check it yourself.
+**Codex and agy.** Check once with `command -v codex` and `command -v agy`. Always go through the
+`codex-*` and `agy-*` agents, never call `codex` or `agy` inline: their transcripts are long. If one
+is unavailable, run without it and say so; never claim an independent review that didn't happen. A
+finding several model families reached independently deserves more weight. When they contradict each
+other on something checkable, check it yourself.
 
 ## Workflows
 
@@ -71,9 +73,10 @@ workflows below runs through it.
 
 1. `orc:researcher` passes on separate questions, in parallel when they are independent. For
    example: how it works today, the alternatives, and the operational or migration implications.
+   Give one independent question to `orc:agy-reviewer` in research mode when agy is available.
 2. A synthesis draft from you, with options A/B/C and one **Recommended**.
-3. In parallel: `orc:sceptic` tries to break the recommendation, and `orc:codex-reviewer` (Mode B)
-   argues against it from the code.
+3. In parallel: `orc:sceptic` tries to break the recommendation, `orc:codex-reviewer` (Mode B)
+   argues against it from the code, and `orc:agy-reviewer` challenges it when available.
 4. Verify what they dispute, revise, and report where they disagreed rather than averaging them.
 
 Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
@@ -97,11 +100,11 @@ Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
 
 1. In parallel: `orc:reviewer` (contract taken from the plan or PR description), and
    `orc:codex-reviewer` in Mode A (`--base <base>`) unless the user says "skip codex". Add
-   `orc:sceptic` for high-risk changes.
+   `orc:sceptic` and `orc:agy-reviewer` (review mode) for high-risk changes.
 2. Merge the findings, tag their sources, verify the disputed ones, and triage each as FIX /
    FOLLOW-UP / REJECT with reasons.
 3. Write `plans/<branch>/tmp/REVIEW.md`: the verdict, then the FIX items with `file:line` and the fix,
-   then follow-ups, then rejected items one line each. Say if Codex was skipped or unavailable.
+   then follow-ups, then rejected items one line each. Say if Codex or agy was skipped or unavailable.
 4. Fix only if the user asks, through `orc:loop` with the FIX list as scope.
 
 ### W7. Comment trim: on demand, for a branch that is already written
