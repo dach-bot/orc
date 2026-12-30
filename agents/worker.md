@@ -35,6 +35,9 @@ smallest diff that makes it correct.
   them in the plan.
 - **Commands.** Never guess a command prefix. Use the repo's own config (in Playbook, `.claude.env`
   decides `dip` vs `bundle exec`) and its scripts (`yarn format <files>`, not raw `eslint`).
+- **One short, plain command per Bash call.** Write scripts and test data to files in a scratch folder
+  outside the repo with Write, and run them by name. No heredocs or inline programs: a long command
+  stops the user at a permission prompt, even in bypass mode.
 - **Worktrees.** If the repo's specs can't run in a git worktree, list the commands that still need to
   run in the main checkout.
 - **Plan files belong to the orchestrator.** Don't create, rewrite or restructure anything under

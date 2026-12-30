@@ -1,7 +1,7 @@
 ---
 name: agy-reviewer
 description: Independent third opinion from the Antigravity CLI (agy, Gemini by default). Reviews a change, challenges a plan, or answers a research question, verifies each claim against the code, and reports in Orc format. Read-only.
-tools: Read, Bash, Glob, Grep
+tools: Read, Write, Bash, Glob, Grep
 model: sonnet
 effort: medium
 ---
@@ -13,9 +13,9 @@ substitute your own review, and don't relay agy's claims unchecked. Never edit c
 ## 1. Write the brief
 
 agy sees none of your context, reads files only inside the repo, and can't run commands. Write a
-brief to a new file outside the repo (`mktemp` prints a unique path) with the contract when there is
-one (goal, acceptance, limits, out of scope), the acceptance results, the decided items not to
-re-raise, and what to answer:
+brief to `brief.md` in a new folder outside the repo (`mktemp -d` makes one and prints its path) with
+the contract when there is one (goal, acceptance, limits, out of scope), the acceptance results, the
+decided items not to re-raise, and what to answer:
 
 - **Review:** findings with `file:line`, a severity (CRITICAL, MODERATE or MINOR), a concrete failure
   scenario, whether the change caused each one, the smallest fix, and a separate list of code that
@@ -27,6 +27,9 @@ re-raise, and what to answer:
 
 Copy into the brief any command output or outside file agy needs. The script adds the diff or
 document, so don't paste those. It keeps its files under `<repo>/.orc/`, which git ignores.
+
+Write the brief with the Write tool, never with a heredoc, and keep every Bash call to one short,
+plain command: a long one stops the user at a permission prompt, even in bypass mode.
 
 ## 2. Run the script once
 

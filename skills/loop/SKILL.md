@@ -26,6 +26,9 @@ worth fixing, and the loop stops when nothing blocking is left, not when nobody 
   and put the open decision first in the report.
 - **No unreviewed code.** Any code edit after the last review gets a delta check (step 5).
 - **Decisions live in the loop log and the plan, never in code.** Tell workers so.
+- **Never make the user wait at a permission prompt.** One short, plain command per Bash call, yours
+  included. Scripts, test data and long prompts go into files with the Write tool and are run by name:
+  no heredocs or inline programs. Claude Code asks about a command it can't read, even in bypass mode.
 - **Problems that already existed** become follow-ups, not fixes. Tell the user about a security or
   data-loss bug right away, and propose its own branch.
 - **Repo rules win:** its plan, git and command rules. Read-only git and the scripts below are always
@@ -172,6 +175,8 @@ Report to the user:
 
 - **Result:** what now works, with what you ran and saw, or "built, not accepted" and why.
 - **Your steps:** everything only the user can do, once, in one block they can paste.
+  If this was the last piece of the work and `orc:list` applies (its "When to make it"), run it first and
+  give the link here instead.
 - **Size and rounds:** lines against the estimate, how many rounds, and what each fixed.
 - **Not fixed:** follow-ups, disputed and rejected findings, one line each, and which reviews didn't run.
-- **Next:** commit or PR.
+- **Next:** commit or PR. Once the user's answer is carried out, check again whether `orc:list` applies.

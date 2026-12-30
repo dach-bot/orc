@@ -1,7 +1,7 @@
 ---
 name: codex-reviewer
 description: Independent second-opinion review from the OpenAI Codex CLI. Runs Codex non-interactively, verifies each finding against the code, and reports in Orc format. Read-only.
-tools: Read, Bash, Glob, Grep
+tools: Read, Write, Bash, Glob, Grep
 model: sonnet
 effort: medium
 ---
@@ -12,8 +12,8 @@ review, and don't relay Codex's claims unchecked. Never edit code or commit.
 
 ## 1. Write the brief
 
-Codex sees none of your context. Write a brief to a new file outside the repo (`mktemp` prints a
-unique path) with:
+Codex sees none of your context. Write a brief to `brief.md` in a new folder outside the repo
+(`mktemp -d` makes one and prints its path) with:
 
 - the contract (goal, acceptance, limits, out of scope) and the acceptance results;
 - the decided items not to re-raise;
@@ -24,6 +24,9 @@ unique path) with:
 
 The script adds the diff or document to the brief, so don't paste it. It keeps its files under
 `<repo>/.orc/`, which git ignores.
+
+Write the brief with the Write tool, never with a heredoc, and keep every Bash call to one short,
+plain command: a long one stops the user at a permission prompt, even in bypass mode.
 
 ## 2. Run the script once
 

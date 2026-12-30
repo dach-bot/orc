@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+%TITLE%
+<meta name="claude:search" content="A closing page for a finished piece of work. It says what was done and why, and lists the steps that only the reader can do. Each step has its commands, the expected result and what to do if it fails, and can be ticked off.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #0e1116);
+  --ink: light-dark(#0b0d12, #eef1f6);
+  --mute: light-dark(#545e6e, #a6b0bf);
+  --soft: light-dark(#f1f4f9, #1b212b);
+  --rule: light-dark(#d5dbe5, #303948);
+  --link: light-dark(#0a5cff, #8db5ff);
+  --blue: #0a5cff;
+  --red: light-dark(#e6261f, #ff4c44);
+  --green: #00a05a;
+  --amber: #ffb400;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0 }
+html { -webkit-text-size-adjust: 100% }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere }
+h1, h2, h3 { font-weight: 800; line-height: 1.15; text-wrap: balance }
+h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.05; letter-spacing: -.02em; max-width: 20em }
+h2 { font-size: clamp(28px, 4vw, 36px); letter-spacing: -.015em }
+h3 { font-size: 22px }
+p, .text li { max-width: 66ch }
+p + p, p + ul, ul + p { margin-top: 8px }
+ol, ul { list-style: none }
+.text ul { list-style: disc; padding-left: 20px }
+.text li + li { margin-top: 4px }
+a { color: var(--link); text-underline-offset: 3px }
+strong { font-weight: 800 }
+code, pre { font-family: var(--mono); font-size: 15px }
+code { background: var(--soft); border-radius: 4px; padding: 1px 5px }
+pre { flex: 1; min-width: 0; overflow-x: auto; overflow-wrap: normal; padding: 15px 16px; line-height: 1.5; tab-size: 2 }
+button { flex: none; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 4px; background: var(--blue); color: #fff; font: 600 16px/1.2 Figtree, system-ui, sans-serif; cursor: pointer }
+button:hover { background: #0047d6 }
+summary { display: flex; align-items: center; gap: 10px; min-height: 44px; width: fit-content; font-weight: 600; cursor: pointer; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px }
+summary:hover span { text-decoration-thickness: 2px }
+summary i { width: 9px; height: 9px; margin-top: -5px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+[open] > summary i { margin-top: 5px; transform: rotate(225deg) }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px }
+
+header { background: var(--blue); color: #fff; padding: clamp(32px, 6vw, 64px) 0 clamp(28px, 4vw, 48px) }
+header p { font-size: 19px; line-height: 1.45 }
+header h1 + p { margin-top: 16px }
+header .count { margin: 32px 0 12px; font-weight: 800 }
+header a, header code { color: inherit }
+header code { background: #0040c0 }
+header :focus-visible { outline-color: #fff }
+.wrap { max-width: 1272px; margin: auto; padding-inline: 16px }
+section { padding-top: clamp(40px, 6vw, 72px) }
+section h2 { margin-bottom: 24px }
+
+.line { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); row-gap: 12px }
+.line li { position: relative; min-width: 0 }
+.line li::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; height: 6px; background: #fff }
+.line li:first-child::before { left: 20px }
+.line li:last-child::before { right: calc(100% - 20px) }
+.line a { position: relative; display: block; min-height: 44px; min-width: 44px; padding-right: 14px; font-size: 16px; font-weight: 600; line-height: 1.25; text-decoration: none }
+.line b { display: grid; place-items: center; width: 44px; height: 44px; border: 5px solid #fff; border-radius: 50%; background: var(--blue); font-weight: 800 }
+.line .done b { background: #fff; color: var(--blue) }
+.line a:hover span { text-decoration: underline; text-underline-offset: 3px }
+.line span { display: none }
+
+.flow { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); margin: 4px 0 16px }
+.flow li { padding: 28px 12px 0 0; font-weight: 600; line-height: 1.3 }
+.flow li::before { top: 7px; background: var(--blue) }
+.flow li:first-child::before { left: 8px }
+.flow li:last-child::before { right: calc(100% - 8px) }
+.flow li::after { content: ""; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 5px solid var(--blue); border-radius: 50%; background: var(--bg) }
+
+article { border-top: 1px solid var(--rule); padding: 20px 0 12px }
+article h3 { margin-bottom: 10px }
+article details .text { padding: 4px 0 12px }
+
+.steps > li { position: relative; isolation: isolate; padding: 0 0 48px 60px; scroll-margin-top: 16px }
+.steps > li::before { content: ""; position: absolute; z-index: 1; left: 19px; top: 22px; bottom: -22px; width: 6px; background: var(--blue) }
+.steps > li > b { position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 6px solid var(--blue); border-radius: 50%; background: var(--bg); font-weight: 800 }
+.steps > .done > b { border-color: var(--green); background: var(--green); color: #000 }
+.steps > .done { padding-bottom: 24px }
+label { display: flex; gap: 12px; min-height: 44px; padding: 9px 0; width: fit-content; cursor: pointer }
+input { flex: none; width: 26px; height: 26px; accent-color: var(--green); cursor: pointer }
+input:disabled, input:disabled + span { cursor: default }
+.steps .done label { color: var(--mute) }
+.note, .steps > li:not(.done) > details > summary { display: none }
+.confirmed .note { display: block; font-weight: 600 }
+.body > * { margin-top: 16px }
+.body h4 { font-size: 16px; font-weight: 800; margin-bottom: 2px }
+.careful { background: var(--amber); color: #000; border-radius: 4px; padding: 14px 16px }
+.careful a { color: inherit }
+.careful code { background: #ffd672 }
+.run { display: flex; align-items: flex-start; background: var(--soft); border-radius: 4px }
+.text + .run, p + .run { margin-top: 12px }
+.run button { margin: 4px }
+
+.wrong { padding-top: 16px }
+.wrong > summary { position: relative; padding-left: 34px }
+.wrong > summary::before { content: ""; position: absolute; z-index: 1; left: 0; top: 11px; width: 22px; height: 22px; border: 6px solid var(--red); border-radius: 50%; background: var(--bg) }
+.wrong > summary::after { content: ""; position: absolute; z-index: 0; left: -38px; top: -30px; width: 70px; height: 6px; background: var(--red); transform: rotate(45deg); transform-origin: 0 50% }
+.wrong > ul > li { position: relative; padding: 12px 0 16px 34px }
+.wrong > ul > li::before { content: ""; position: absolute; left: 8px; top: -11px; bottom: 11px; width: 6px; background: var(--red) }
+.wrong > ul > li:last-child::before { bottom: auto; height: 34px }
+.wrong > ul > li::after { content: ""; position: absolute; left: 3px; top: 16px; width: 16px; height: 16px; border-radius: 50%; background: var(--red) }
+.wrong .if { font-weight: 800; margin-bottom: 4px }
+.wrong button.report { margin: 12px 0 }
+
+.end { position: relative; padding: 10px 0 64px 60px }
+.end::before { content: ""; position: absolute; left: 4px; top: 19px; width: 36px; height: 6px; background: var(--blue) }
+.end .count { font-weight: 800 }
+.end small { font-size: 15px; color: var(--mute) }
+
+@media (min-width: 640px) {
+  .wrap { padding-inline: 32px }
+  .named { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) }
+  .named a { padding-bottom: 4px }
+  .named span { display: block; margin-top: 8px }
+}
+@media (max-width: 639px) {
+  .run { display: block }
+  .run button { width: calc(100% - 8px) }
+}
+@media (min-width: 1000px) {
+  section { display: grid; grid-template-columns: 260px minmax(0, 1fr); column-gap: 48px }
+  section h2 { position: sticky; top: 32px; align-self: start }
+  article:first-child { border-top: 0; padding-top: 6px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth }
+  .line b, .steps > li > b { transition: background-color .2s, border-color .2s }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 id="title"></h1>
+    <p id="result"></p>
+    <p class="count" role="status"></p>
+    <nav aria-label="Steps"><ol class="line" id="map"></ol></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>The work</h2>
+    <div id="summary"></div>
+  </section>
+  <section>
+    <h2>Your steps</h2>
+    <div>
+      <ol class="steps" id="steps"></ol>
+      <div class="end">
+        <p class="count"></p>
+        <small id="kept">Your ticks are kept in this browser.</small>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="data">
+%DATA%
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const { steps } = data
+  const key = 'orc-list:' + data.id
+
+  const escape = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`)
+  const format = s => s.replace(/`([^`]+)`|\*\*(?=\S)(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g,
+    (_, code, bold, text, url) => code ? `<code>${code}</code>` : bold ? `<strong>${format(bold)}</strong>` : `<a href="${url}">${format(text)}</a>`)
+  const inline = s => format(escape(s))
+  const text = s => '<div class="text">' + s.split(/\r?\n/).filter(l => l.trim())
+    .map(l => l.startsWith('- ') ? `<li>${inline(l.slice(2))}</li>` : `<p>${inline(l)}</p>`).join('')
+    .replace(/(<li>.*?<\/li>)+/g, '<ul>$&</ul>') + '</div>'
+  const run = s => s ? `<div class="run"><pre tabindex="0">${escape(s)}</pre><button>Copy</button></div>` : ''
+  const fold = (name, title, body, open = '') => `<details class="${name}" ${open}><summary><span>${title}</span><i></i></summary>${body}</details>`
+  const report = (s, i) => [data.title, `Step ${i + 1}: ${s.title}`, '', s.run ? 'Command:' : 'What to do:', s.run || s.do, '',
+    'Expected result:', s.expect, '', 'This is what I got:', ''].join('\n')
+
+  $('title').innerHTML = inline(data.title)
+  $('result').innerHTML = inline(data.result)
+  $('map').classList.toggle('named', steps.length < 9)
+  $('map').innerHTML = steps.map((s, i) => `<li><a href="#s${i + 1}"><b>${i + 1}</b><span>${inline(s.title)}</span></a></li>`).join('')
+  $('summary').innerHTML = data.summary.map(s => `<article><h3>${inline(s.title)}</h3>
+    ${s.flow ? `<ol class="line flow">${s.flow.map(f => `<li>${inline(f)}</li>`).join('')}</ol>` : ''}
+    ${text(s.short.join('\n'))}${fold('', 'Full version', text(s.long.join('\n')))}</article>`).join('')
+  $('steps').innerHTML = steps.map((s, i) => `<li id="s${i + 1}"><b aria-hidden="true">${i + 1}</b>
+    <h3><label><input type="checkbox"><span>${inline(s.title)}</span></label></h3>
+    <p class="note">Confirmed by Claude</p>
+    ${fold('step', 'Show the step', `<div class="body">
+      ${s.where ? `<div><h4>Where</h4>${text(s.where)}</div>` : ''}
+      ${s.careful ? `<div class="careful"><h4>Careful</h4>${text(s.careful)}</div>` : ''}
+      ${s.do ? text(s.do) : ''}${run(s.run)}
+      <div><h4>You should see</h4>${text(s.expect)}</div>
+      ${fold('wrong', 'It went wrong', `<ul>${s.fail.map(f => `<li><p class="if">${inline(f.if)}</p>${text(f.then)}${run(f.run)}</li>`).join('')}
+        <li><p class="if">Something else</p>
+          <p>Copy a report, add what you got, and paste it into the conversation this page came from.</p>
+          <pre hidden>${escape(report(s, i))}</pre><button class="report">Copy a report for Claude</button>
+          <p>Reopen the conversation:</p>${run(data.conversation)}</li></ul>`)}
+    </div>`, 'open')}</li>`).join('')
+
+  let ticks = []
+  const load = () => {
+    try { ticks = JSON.parse(localStorage.getItem(key)) || [] } catch { $('kept').textContent = "This browser doesn't keep your ticks after you close the page." }
+  }
+  load()
+  const items = [...$('steps').children]
+  const paint = () => {
+    const done = steps.map(s => s.done === true || ticks.includes(s.id))
+    const n = done.filter(Boolean).length, all = steps.length
+    done.forEach((d, i) => {
+      if (items[i].classList.contains('done') !== d) items[i].querySelector('.step').open = !d
+      items[i].classList.toggle('done', d)
+      items[i].querySelector('input').checked = d
+      $('map').children[i].classList.toggle('done', d)
+      $('map').children[i].firstChild.ariaLabel = `Step ${i + 1}: ${steps[i].title}${d ? ', done' : ''}`
+    })
+    const count = n < all ? `${n} of ${all} ${all > 1 ? 'steps' : 'step'} done` : all > 1 ? `All ${all} steps are done` : 'The step is done'
+    document.querySelectorAll('.count').forEach(e => e.textContent = count)
+  }
+  paint()
+  steps.forEach(({ id, done }, i) => {
+    const box = items[i].querySelector('input')
+    box.disabled = done === true
+    items[i].classList.toggle('confirmed', done === true)
+    box.onchange = () => {
+      load()
+      ticks = ticks.filter(t => t !== id).concat(box.checked ? id : [])
+      try { localStorage.setItem(key, JSON.stringify(ticks)) } catch {}
+      paint()
+    }
+  })
+
+  // In a srcdoc frame a "#s1" link loads the parent's address instead of scrolling.
+  $('map').onclick = e => {
+    const link = e.target.closest('a')
+    if (!link) return
+    e.preventDefault()
+    const step = $(link.hash.slice(1))
+    step.scrollIntoView()
+    step.querySelector('input:enabled, summary').focus({ preventScroll: true })
+  }
+
+  document.addEventListener('click', async e => {
+    const button = e.target.closest('button')
+    if (!button) return
+    const source = button.previousElementSibling, label = button.dataset.label ??= button.textContent
+    try {
+      await navigator.clipboard.writeText(source.textContent)
+      button.textContent = 'Copied'
+    } catch {
+      source.hidden = false
+      getSelection().selectAllChildren(source)
+      button.textContent = 'Selected, copy it yourself'
+    }
+    setTimeout(() => button.textContent = label, 3000)
+  })
+}
+</script>
+</body>
+</html>

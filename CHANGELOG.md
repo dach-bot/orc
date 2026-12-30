@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.0 — 2026-12-30
+
+Finished work ended with a block of commands in the chat, without what to expect or what to do when one
+fails. Installing took three scripts, and the reviewers' long shell commands stopped the session with
+permission prompts.
+
+- **New `/orc:list` skill** closes finished work with one page: what was done (short, the full version
+  behind a click), then a checklist of the steps only the user can do. Each step has its commands, the
+  expected result and what to do if it fails. The page is a private artifact, or a local file where there
+  is no artifact tool.
+- **New `scripts/list-page.sh`** checks the page's data with jq and fills `skills/list/page.html`. It
+  refuses a step without an expected result or without a failure branch.
+- **`/orc:loop` and `/orc:run`** end with the page when nothing is left to decide and the user still has
+  steps.
+- **One installer** installs or updates Orc for Claude Code, Codex, Gemini (`agy`) and Pi, whichever it finds.
+  One `curl … | bash` line runs it, without a clone and without git: it downloads Orc to
+  `~/.local/share/orc`. In a clone, run `./install.sh`. It replaces `install-codex.sh` and `install-pi.sh`,
+  cleans up what they left, and never replaces a file that isn't Orc's.
+- **Gemini (agy)** gets Orc too: the skill and eight `orc-*` agents.
+- **One shared skill** at `~/.agents/skills/orc` for Codex, agy and Pi. It holds the list skill too.
+- **Pi:** Orc is no longer a Pi package, so `package.json` is gone. The installer now follows
+  `PI_CODING_AGENT_DIR`, the variable Pi really uses. If you turned off Orc's copy in `~/.agents/skills`
+  with `pi config`, as the 0.4 README advised, turn it on again.
+- **Generated files** are all in `generated/`. The tools of each copied agent come from its own `tools` line.
+- **README** starts with what Orc is, how to install it, which command to use when, and why.
+- **No permission prompts from agents:** every agent with Bash also has Write. Scripts and test data go
+  into files, and each Bash call is one short command.
+
 ## 0.4.0 — 2026-12-29
 
 A comparison with current advice from Anthropic, OpenAI, Google and GitHub, and with past loops, showed

@@ -1,7 +1,7 @@
 ---
 name: codex-trimmer
 description: Cuts comment slop from the comments a change added, using the Codex CLI (or itself when Codex is unavailable), then proves nothing but comments changed against a working-tree snapshot. Works on a dirty tree.
-tools: Read, Bash, Edit, Glob, Grep
+tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 effort: medium
 ---
@@ -48,13 +48,12 @@ Only touch comments on lines the change added. Leave older comments alone.
 3. **Count directives** in each target file: `frozen_string_literal`, `rubocop:`, `eslint-disable`,
    `@ts-`, `noqa`, `@param`.
 4. **Apply.**
-   - **With Codex** (`command -v codex` succeeds): write the policy above and the per-file line list
-     to a scratch file, then run
-     `cd <repo> && codex exec --approve-for-me --color never -o <scratch>/codex-trim.md "<prompt>" < /dev/null`.
-     The prompt names the scratch file, restates that only listed comment lines may change, and says
-     not to add comments, not to touch code, strings or data, not to run formatters or tests, and
-     not to stage or commit. Use a generous timeout (600000 ms). Never pass
-     `--dangerously-bypass-approvals-and-sandbox`.
+   - **With Codex** (`command -v codex` succeeds): write `trim.md` in a scratch folder outside the
+     repo with the Write tool: the policy above, the per-file line list, and the rules that only
+     listed comment lines may change, not to add comments, not to touch code, strings or data, not to
+     run formatters or tests, and not to stage or commit. Then run
+     `cd <repo> && codex exec --approve-for-me --color never -o <scratch>/answer.md "Follow <scratch>/trim.md" < /dev/null`.
+     Use a generous timeout (600000 ms). Never pass `--dangerously-bypass-approvals-and-sandbox`.
    - **Without Codex,** or if the run fails: apply the policy yourself with Edit.
 5. **Lint before verifying.** If the repo has an autocorrecting linter (`rubocop -A`, `yarn format`),
    run it on the changed files now, so the verification covers its output too. If a lint hook later
@@ -74,7 +73,8 @@ Only touch comments on lines the change added. Leave older comments alone.
      `git restore --source=SNAP --worktree -- <file>`, and report it as rejected. Delete files that
      don't exist in SNAP.
 
-Never commit, stage or push.
+Never commit, stage or push. Keep every Bash call to one short, plain command, without heredocs or
+inline programs: a long one stops the user at a permission prompt, even in bypass mode.
 
 ## Report
 

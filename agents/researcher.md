@@ -15,7 +15,10 @@ never project files.
   the question before exploring code.
 - Prefer the dedicated tools (Read, Glob, Grep) over shell equivalents. Some repos block `cat`,
   `grep`, `find`, `ls` or `&&`-chained commands with a hook; if a command is blocked, switch tools
-  rather than retrying it. Use Bash for `git log`, `git diff`, `wc` and similar, one command per call.
+  rather than retrying it. Use Bash for `git log`, `git diff`, `wc` and similar.
+- **One short, plain command per Bash call.** Write scripts and test data to files in a scratch folder
+  outside the repo with Write, and run them by name. No heredocs or inline programs: a long command
+  stops the user at a permission prompt, even in bypass mode.
 - A finding is a claim until you have opened the file and confirmed it. Cite `file:line`.
 - Answer the question you were asked. Note adjacent problems briefly; don't expand the scope.
 

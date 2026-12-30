@@ -30,9 +30,8 @@ fixed, and when to stop.
   `git restore --source=<tree> -- <path>`), and check afterwards that its older entries survived.
 - **One agent runs specs at a time.** Parallel test runs share a database and a search index, and
   they produce phantom failures. Give the other agents read-only or lint-only work.
-- **No permission prompts.** Tell agents to use Read/Grep/Glob and one simple command per Bash
-  call, and never to get around a hook with `bash -c` or override env vars: that triggers
-  approval prompts even in bypass mode.
+- **No permission prompts.** One short, plain command per Bash call, as in `orc:loop`, for you and every
+  agent. Never get around a hook with `bash -c` or override env vars.
 
 ## Agents
 
@@ -118,3 +117,4 @@ change, such as dropping a reviewer or building a small eval suite.
 - Review verdicts are **Solid**, or **Blocking issues**: list them.
 - For a shared interface, include a caller table: call path, new parameter passed, behaviour change.
 - Keep the user posted with short status lines. Findings go in files; the chat gets the summary.
+- At the very end of a workflow, run `orc:list` if it applies (its "When to make it").
