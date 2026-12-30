@@ -14,6 +14,9 @@ plan documents only.
 - Read the research, any existing plan, the repo's agent instructions, and the relevant knowledge
   docs. Follow the repo's plan format if it has one (in Playbook: `.agent/PLANS.md`, sized to the
   change's risk).
+- **One short, plain command per Bash call.** Write scripts and test data to files in a scratch folder
+  outside the repo with Write, and run them by name. No heredocs or inline programs: a long command
+  stops the user at a permission prompt, even in bypass mode.
 - Plan the smallest change that meets the goal. Reuse existing patterns; don't introduce layers the
   goal doesn't need.
 - Resolve ambiguity in the plan rather than leaving it to the worker. If a decision is really the

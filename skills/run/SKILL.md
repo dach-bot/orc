@@ -30,9 +30,8 @@ fixed, and when to stop.
   `git restore --source=<tree> -- <path>`), and check afterwards that its older entries survived.
 - **One agent runs specs at a time.** Parallel test runs share a database and a search index, and
   they produce phantom failures. Give the other agents read-only or lint-only work.
-- **No permission prompts.** Tell agents to use Read/Grep/Glob and one simple command per Bash
-  call, and never to get around a hook with `bash -c` or override env vars: that triggers
-  approval prompts even in bypass mode.
+- **No permission prompts.** One short, plain command per Bash call, as in `orc:loop`, for you and every
+  agent. Never get around a hook with `bash -c` or override env vars.
 
 ## Agents
 
