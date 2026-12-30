@@ -1,7 +1,7 @@
 {
   "name": "claude-skills",
   "version": "0.5.0",
-  "description": "Local marketplace for personal Claude Code plugins",
+  "description": "Orc, multi-agent orchestration for AI coding agents",
   "owner": {
     "name": "Alex Gaziev"
   },
@@ -9,9 +9,9 @@
     {
       "name": "orc",
       "source": "./",
-      "description": "Multi-agent orchestration: /orc:loop (build loop with triaged two-family review), /orc:run (workflow router) and /orc:list (closing page with the user's steps)",
+      "description": "Multi-agent orchestration for software development with Claude Code, Codex, Gemini and Pi: /orc:run (a whole task), /orc:loop (one change, run and reviewed twice) and /orc:list (closing page with the user's steps)",
       "version": "0.5.0",
-      "keywords": ["orchestration", "multi-agent", "code-review", "build-loop", "planning"]
+      "keywords": ["orchestration", "multi-agent", "ai-agents", "subagents", "agentic-coding", "code-review", "planning", "claude-code", "codex", "gemini"]
     }
   ]
 }

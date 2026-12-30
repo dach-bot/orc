@@ -552,7 +552,7 @@ new_install() {
   cp -R "$ROOT/.claude-plugin" "$ROOT/agents" "$ROOT/skills" "$ROOT/scripts" "$ROOT/install.sh" .
   version="$(jq -r .version .claude-plugin/plugin.json)"
   local name
-  for name in bash env awk sed tr cat grep basename dirname readlink mkdir rm rmdir ln touch sort; do
+  for name in bash env awk sed tr cat grep basename dirname readlink mkdir rm rmdir ln touch sort git; do
     ln -s "$(type -P "$name")" "bin/$name"
   done
   cat > bin/claude <<'STUB'
@@ -640,7 +640,7 @@ Gemini (agy)  failed:
   agy: no network
 Pi            not found, skipped
 
-Fix what failed, then run ./install.sh again."
+Fix what failed, then run the installer again."
   installs FAIL=claude
   is "$rc" 1
   has "$out" "  claude: no network"
@@ -691,7 +691,7 @@ test_install_old_and_foreign_files() {
   installs
   is "$rc" 1
   has "$out" "Shared skill  failed:
-  $HOME/.agents/skills/orc exists and isn't Orc's. Move it away, then run ./install.sh again."
+  $HOME/.agents/skills/orc exists and isn't Orc's. Move it away, then run the installer again."
   has "$out" "Gemini (agy)  updated, $version"
   is "$(readlink home/.agents/skills/orc)" /elsewhere/skills/orc
   is "$(readlink home/.codex/skills/orc)" /elsewhere/skills/orc
@@ -702,6 +702,47 @@ test_install_old_and_foreign_files() {
   has "$out" "Codex         failed:
   $HOME/.codex/agents/orc_worker.toml exists and isn't Orc's."
   is "$(cat home/.codex/agents/orc_worker.toml)" mine
+}
+
+test_install_from_curl() {
+  new_install
+  local name place="$HOME/.local/share/orc"
+  for name in tar gzip mktemp mv cp; do ln -s "$(type -P "$name")" "bin/$name"; done
+  rm bin/git
+  mkdir orc-master
+  cp -R .claude-plugin agents skills scripts install.sh orc-master
+  tar -czf "$HOME/orc.tar.gz" orc-master
+  printf '#!/usr/bin/env bash\n[[ -z "${OFFLINE:-}" ]] || exit 6\ncp "$HOME/orc.tar.gz" "$3"\n' > bin/curl
+  chmod +x bin/curl
+  pipes() { rc=0; out="$(env PATH="$root/bin" "$@" bash < install.sh 2>&1)" || rc=$?; }
+  echo "$root" > home/pi-orc
+
+  pipes
+  is "$rc" 0
+  has "$(cat home/calls)" "pi remove $root"
+  has "$out" "Claude Code   installed, $version"
+  has "$out" "Install git too"
+  is "$(readlink home/.agents/skills/orc)" "$place/generated/skills/orc"
+
+  mkdir "$place/old"
+  touch "$place/old/file"
+  chmod 555 "$place/old"
+  pipes
+  chmod -R u+w home
+  is "$rc $(grep -c " updated" <<< "$out")" "0 4"
+  [[ ! -e "$place/old" ]] || { echo "kept a file of the old version"; exit 1; }
+  rm -rf home/.local/share/orc.*
+
+  pipes OFFLINE=1
+  is "$rc $out" "1 Orc could not be downloaded, and nothing was changed. Run the same line again."
+  is "$(ls home/.local/share)" orc
+  [[ -f "$place/install.sh" ]]
+
+  mkdir "$place/.git"
+  pipes
+  is "$rc" 1
+  has "$out" "$place exists and isn't a copy this installer made."
+  [[ -d "$place/.git" ]]
 }
 
 test_install_one_skill_folder_for_both() {

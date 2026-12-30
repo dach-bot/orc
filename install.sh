@@ -1,6 +1,37 @@
 #!/usr/bin/env bash
 # Installs or updates Orc for each supported tool on PATH: Claude Code, Codex, Gemini (agy) and Pi.
+# Runs from a clone, or alone from curl. Then it downloads the rest first, without git.
 set -uo pipefail
+
+downloaded="$HOME/.local/share/orc"
+
+# is_orc <folder>: is it a copy of Orc?
+is_orc() { grep -qs '"name": "orc"' "$1/.claude-plugin/plugin.json"; }
+
+download() {
+  local new
+  if [[ -e "$downloaded/.git" ]] || { [[ -e "$downloaded" ]] && ! is_orc "$downloaded"; }; then
+    echo "$downloaded exists and isn't a copy this installer made. Move it away, then run the same line again."
+    return 1
+  fi
+  mkdir -p "${downloaded%/*}"
+  new="$(mktemp -d "$downloaded.XXXXXX")" || return 1
+  if ! curl -fsSL -o "$new/orc.tar.gz" https://github.com/gazay/orc/archive/refs/heads/master.tar.gz ||
+     ! tar -xzf "$new/orc.tar.gz" --strip-components 1 -C "$new"; then
+    rm -rf "$new"
+    echo "Orc could not be downloaded, and nothing was changed. Run the same line again."
+    return 1
+  fi
+  rm "$new/orc.tar.gz"
+  if [[ -e "$downloaded" || -L "$downloaded" ]]; then mv "$downloaded" "$new.old" || return 1; fi
+  mv "$new" "$downloaded" || return 1
+  rm -rf "$new.old" || echo "The old version could not be deleted: $new.old"
+}
+
+if [[ -z "${BASH_SOURCE[0]:-}" || ! -f "$(dirname "${BASH_SOURCE[0]}")/scripts/sync-mirrors.sh" ]]; then
+  download || exit 1
+  exec bash "$downloaded/install.sh"
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 codex_home="${CODEX_HOME:-$HOME/.codex}"
@@ -21,7 +52,7 @@ ours() {
 # link <target> <place>
 link() {
   if [[ -e "$2" || -L "$2" ]] && ! ours "$2"; then
-    echo "$2 exists and isn't Orc's. Move it away, then run ./install.sh again."
+    echo "$2 exists and isn't Orc's. Move it away, then run the installer again."
     return 1
   fi
   mkdir -p "$(dirname "$2")"
@@ -76,10 +107,10 @@ install_pi() {
     link "$file" "$pi_dir/agents/$(basename "$file")"
   done
 
-  # Orc before 0.5 was a Pi package.
+  # Orc before 0.5 was a Pi package, maybe in another folder than this one.
   list pi list
   while read -r place; do
-    if [[ "$place" == /* && "$place" -ef "$ROOT" ]]; then pi remove "$place" < /dev/null; fi
+    if [[ "$place" == /* ]] && is_orc "$place"; then pi remove "$place" < /dev/null || true; fi
   done <<< "$listed"
 
   # gazay-pi has the subagent tool and some general agents. Files that are already there stay.
@@ -142,10 +173,11 @@ fi
 
 echo
 if [[ $failed -eq 1 ]]; then
-  echo "Fix what failed, then run ./install.sh again."
+  echo "Fix what failed, then run the installer again."
 elif [[ $found -eq 1 ]]; then
   echo "Start a new session. In Claude Code type /orc:run <task>; in the other tools ask for Orc."
+  command -v git > /dev/null || echo "Install git too: Orc needs it in your project to build and review changes."
 else
-  echo "Install Claude Code, Codex, agy or Pi first, then run ./install.sh again."
+  echo "Install Claude Code, Codex, agy or Pi first, then run the installer again."
 fi
 exit "$failed"
