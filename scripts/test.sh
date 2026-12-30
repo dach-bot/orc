@@ -314,7 +314,8 @@ test_ext_range_and_doc() {
   is "$rc $out" "2 "
   has "$(cat err)" "no changes between HEAD and HEAD"
   ext ok codex --from no-such-ref 2> /dev/null
-  [[ $rc -ne 0 && "$out" != *OK* ]]
+  [[ $rc -ne 0 ]] || { echo "exit 0"; exit 1; }
+  lacks "$out" OK
   : > sub/brief.md
   ext ok codex --from HEAD 2> err
   is "$rc $out" "2 "
@@ -440,7 +441,37 @@ for name, source in sources.items():
     assert agent["name"] == mirror, mirror
     assert agent["description"] == meta["description"], f"{mirror}: description differs from {source}"
     assert agent["model_reasoning_effort"] == meta["effort"], f"{mirror}: effort differs from {source}"
+    assert "sandbox_mode" not in agent, f"{mirror}: Codex ignores sandbox_mode in agent files"
 PY
+}
+
+test_files_install_codex() {
+  cp -R "$ROOT/agents" "$ROOT/skills" "$ROOT/scripts" "$ROOT/install-codex.sh" .
+  local home="$PWD/home"
+  unset CODEX_HOME
+  mkdir -p "$home/.codex/skills"
+  ln -s /elsewhere/orc/codex/skills/orc "$home/.codex/skills/orc"
+  HOME="$home" ./install-codex.sh
+  HOME="$home" ./install-codex.sh
+  is "$(readlink "$home/.agents/skills/orc")" "$PWD/codex/skills/orc"
+  is "$(ls codex/skills/orc)" SKILL.md
+  is "$(readlink "$home/.codex/agents/orc_worker.toml")" "$PWD/codex/agents/orc_worker.toml"
+  is "$(ls "$home/.codex/skills")" ""
+
+  rm "$home/.agents/skills/orc"
+  mkdir "$home/.agents/skills/orc" "$home/.codex/skills/orc"
+  printf 'mine\n' > "$home/.codex/skills/orc/SKILL.md"
+  if HOME="$home" ./install-codex.sh; then echo "replaced a folder that isn't Orc's"; exit 1; fi
+  rmdir "$home/.agents/skills/orc"
+  HOME="$home" ./install-codex.sh
+  is "$(cat "$home/.codex/skills/orc/SKILL.md")" mine
+
+  home="$PWD/shared"
+  mkdir -p "$home/.codex/skills" "$home/.agents"
+  ln -s ../.codex/skills "$home/.agents/skills"
+  HOME="$home" ./install-codex.sh
+  HOME="$home" ./install-codex.sh
+  is "$(readlink "$home/.agents/skills/orc")" "$PWD/codex/skills/orc"
 }
 
 test_files_plugin_validate() {

@@ -21,22 +21,18 @@ fixed, and when to stop.
 - **Gate the phases, not the steps.** Check with the user between research, plan and implementation,
   unless they asked for autonomy. Inside an approved phase, keep going.
 - **Findings are hypotheses.** Reviewers and sceptics always find something. You verify and triage
-  each finding as in `orc:loop`, and only a FIX starts more work.
+  each finding as in `orc:loop`.
 - **Follow the repo.** Its plan, git, command and knowledge-base rules apply to you and every agent.
   In Playbook: update `plans/<branch>/PLAN.md` first, and read `.agent/knowledge/` for the area.
   Agents' intermediate documents (research, reviews, findings) go in `plans/<branch>/tmp/`; only
-  `PLAN.md` and `ATTENTION.md` are meant to be committed. You own the plan file. Before dispatching agents, take a `snapshot.sh` of the working tree (its
-  tree id can restore the plan with `git restore --source=<tree> -- <path>`), and check afterwards
-  that the plan's older entries survived.
+  `PLAN.md` and `ATTENTION.md` are meant to be committed. You own the plan file. Before dispatching
+  agents, take a `snapshot.sh` of the working tree (its tree id can restore the plan with
+  `git restore --source=<tree> -- <path>`), and check afterwards that its older entries survived.
 - **One agent runs specs at a time.** Parallel test runs share a database and a search index, and
   they produce phantom failures. Give the other agents read-only or lint-only work.
 - **No permission prompts.** Tell agents to use Read/Grep/Glob and one simple command per Bash
   call, and never to get around a hook with `bash -c` or override env vars: that triggers
   approval prompts even in bypass mode.
-- **Let agents answer in free text.** Don't force sceptic or reviewer output through a JSON schema:
-  it degrades their reasoning. Curate the prose yourself.
-- **Settle checkable disputes by checking.** When agents contradict each other on a fact you can
-  test (a spec result, generated output), run it yourself before choosing a path.
 
 ## Agents
 
@@ -52,16 +48,10 @@ fixed, and when to stop.
 | `orc:codex-trimmer` | Cutting comment slop from a change, verified comment-only |
 | `orc:session-analyzer` | Proposing the few lessons worth keeping from a session |
 
-**Codex and agy.** Check once with `command -v codex` and `command -v agy`. Always go through the
-`codex-*` and `agy-*` agents, never call `codex` or `agy` inline: their transcripts are long. If one
-is unavailable, use the next reviewer in line, as in `orc:loop`; never claim a review that didn't
-happen. When models contradict each other on something checkable, check it yourself.
+**Codex and agy.** Always go through their agents, never call `codex` or `agy` inline: their transcripts
+are long. If one is unavailable or wrote the change, use the next reviewer in line, as in `orc:loop`.
 
 ## Workflows
-
-### Build loop: one change to commit-ready
-
-Use the `orc:loop` skill. Every implementation step in the workflows below runs through it.
 
 ### W1. Adversarial research: a decision with several viable options
 
@@ -78,27 +68,25 @@ Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
 ### W2. Feature
 
 1. `orc:researcher` maps patterns, constraints and integration points. Summarise and gate.
-2. `orc:planner` writes the plan. For high-risk work, `orc:sceptic` critiques it once; triage its
-   findings and update the plan. Gate.
-3. Each milestone goes through `orc:loop`.
+2. `orc:planner` writes the plan. Challenge a high-risk one as in `orc:loop` step 0. Gate.
+3. Each milestone goes through `orc:loop`, without challenging the approved plan again.
 4. Update the knowledge docs the plan lists.
 
 ### W3. Bug fix
 
-1. `orc:researcher` finds the root cause and the smallest fix, with a reproduction.
-2. For a hot path, a shared interface or a danger zone, `orc:sceptic` checks the fix for regressions.
-   Gate if the fix is ambiguous.
-3. `orc:loop`, with acceptance being the reproduction, run the way the user hit it, plus a regression spec.
+1. `orc:researcher` finds the root cause and the smallest fix, with a reproduction. Gate if the fix is
+   ambiguous.
+2. `orc:loop`, with acceptance being the reproduction, run the way the user hit it, plus a regression
+   spec.
 
-### W6. Branch review: before merge, or when the user asks for a review
+### W6. Branch review: before merge, or when the user asks (W4 and W5 were removed)
 
 1. In parallel: `orc:reviewer` (contract taken from the plan or PR description), and
-   `orc:codex-reviewer` with `--from <merge-base>` unless the user says "skip codex". If Codex is
-   unavailable or wrote the change, use `orc:agy-reviewer`. Add `orc:sceptic` for high-risk changes.
-2. Merge the findings, tag their sources, verify the disputed ones, and triage each as FIX /
-   FOLLOW-UP / REJECT with reasons.
+   `orc:codex-reviewer` with `--from <merge-base>` unless the user says "skip codex". Add
+   `orc:sceptic` for high-risk changes.
+2. Triage the findings as in `orc:loop`.
 3. Write `plans/<branch>/tmp/REVIEW.md`: the verdict, then the FIX items with `file:line` and the fix,
-   then follow-ups, then rejected items one line each. Say if Codex or agy was skipped or unavailable.
+   ride-alongs, follow-ups, and rejected items one line each. Say if Codex or agy didn't run.
 4. Fix only if the user asks, through `orc:loop` with the FIX list as scope.
 
 ### W7. Comment trim: on demand, for a branch that is already written
@@ -113,10 +101,20 @@ After a high-friction session, `orc:session-analyzer` proposes at most ten lesso
 belongs. Apply only what the user approves. Prefer editing or deleting existing rules over adding
 new ones.
 
+### Harness review: after about 20 loops
+
+Collect the summary lines from the whole history, because plan folders get deleted after a merge:
+
+    git log --all --format= -p -G'Orc loop \|' -- :/plans | grep '^+.*Orc loop |' | sort -u
+
+Count fix rounds, reviews that didn't run, findings raised and fixed per reviewer, acceptance items that
+didn't pass, and size against the estimate. Give an `orc:reviewer` ten rejected findings, without the
+reasons, to judge again; the loop logs aren't committed, so look in every worktree. Then propose what to
+change, such as dropping a reviewer or building a small eval suite.
+
 ## Communicating
 
 - Give options as A/B/C with one **Recommended**.
 - Review verdicts are **Solid**, or **Blocking issues**: list them.
-- Severities are CRITICAL / MODERATE / MINOR.
 - For a shared interface, include a caller table: call path, new parameter passed, behaviour change.
 - Keep the user posted with short status lines. Findings go in files; the chat gets the summary.

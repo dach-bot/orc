@@ -59,11 +59,11 @@ unclear: one question, with options.
   what the user sees when the limit is hit.
 - **Out of scope:** what this loop will not touch.
 - **Size estimate:** production plus test lines, one number.
-- **Risk:** high for a danger zone, migration, auth or permissions, shared interface or concurrency;
-  otherwise low.
+- **Risk:** high for a danger zone, hot path, migration, auth or permissions, shared interface or
+  concurrency; otherwise low.
 
 Run `snapshot.sh` and log the id as **BASE**. If the change already exists, BASE is the state before it:
-`HEAD` for uncommitted work, the merge-base with the main branch for a whole branch.
+the id of `HEAD` for uncommitted work, the merge-base with the main branch for a whole branch.
 
 **High risk only:** before implementing, send the approach to `orc:sceptic`, `orc:codex-reviewer` and
 `orc:agy-reviewer` in parallel. Triage their findings as in step 4 and update the contract.
@@ -162,8 +162,10 @@ listed items, **B** ship with them filed as follow-ups, **C** rethink the approa
    the change. A failure goes back to step 4.
 3. Run `diff-stats.sh --from <BASE> --estimate <lines>`. Above 1.5 times the estimate, log one line
    saying why.
-4. Update the plan, replacing stale text: progress, final size, the decisions that still matter, and
-   follow-ups.
+4. Update the plan, replacing stale text: progress, the decisions that still matter, and follow-ups. Add
+   one line per loop in exactly this form: per reviewer, its rows in the triage table over all rounds/those
+   decided FIX (a shared row counts for each); items passed/all items; lines/estimate.
+   `Orc loop | 2026-12-29 add-discount | fix rounds 1 | reviewer OK 7/1, codex QUOTA, agy OK 3/1 | accepted 5/6 local CLI | size 71/90`
 5. Draft the commit message or PR description, with the *why*: decisions, accepted risks, follow-ups.
 
 Report to the user:

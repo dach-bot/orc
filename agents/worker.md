@@ -1,7 +1,7 @@
 ---
 name: worker
 description: Implements one approved milestone or a list of triaged fixes with the smallest correct diff, validates it, and reports. Use for code changes inside an Orc workflow.
-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep
+tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 effort: medium
 ---

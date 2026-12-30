@@ -19,13 +19,6 @@ pi_tools() {
   esac
 }
 
-codex_sandbox() {
-  case "$1" in
-    reviewer|sceptic|session-analyzer) echo "read-only" ;;
-    *) echo "workspace-write" ;;
-  esac
-}
-
 rm -rf pi/agents pi/skills codex
 mkdir -p pi/agents pi/skills/orc codex/agents codex/skills/orc
 
@@ -46,7 +39,6 @@ for src in agents/*.md; do
     printf 'name = "%s"\n' "$cname"
     printf 'description = "%s"\n' "${desc//\"/\\\"}"
     printf 'model_reasoning_effort = "%s"\n' "$(field "$src" effort)"
-    printf 'sandbox_mode = "%s"\n' "$(codex_sandbox "$name")"
     # TOML literal string: no escape processing, so backslashes in the prompt survive verbatim.
     printf "developer_instructions = '''\n"
     [[ "$name" == codex-trimmer ]] && printf 'You are running inside Codex: apply the edits yourself and skip the step that invokes the codex CLI.\n\n'
@@ -76,6 +68,8 @@ skill_body() {
 
 - Specialists are the \`orc_*\` agents: \`orc:researcher\` → \`orc_researcher\`, \`orc:planner\` → \`orc_planner\`, \`orc:worker\` → \`orc_worker\`, \`orc:reviewer\` → \`orc_reviewer\`, \`orc:sceptic\` → \`orc_sceptic\`, \`orc:session-analyzer\` → \`orc_session_analyzer\`, \`orc:codex-trimmer\` → \`orc_trimmer\`, \`orc:agy-reviewer\` → \`orc_agy_reviewer\`.
 - There is no \`orc:codex-reviewer\` here. You are already the Codex model family, so wherever the text asks for it, the second reviewer is Claude: run \`claude -p\` read-only with the same contract, scope, decision log and acceptance results. If the Claude CLI is unavailable, use the next reviewer in line. Say which one ran.
+- \`claude\` and \`agy\` need the network, and \`snapshot.sh\` and \`diff-stats.sh\` write to \`.git\`: ask to run them outside the sandbox.
+- Agents run with this session's sandbox. Read-only ones are only told not to edit, so compare \`snapshot.sh\` ids before and after.
 - Where the text names an \`orc:loop\` skill, follow the build loop section of this file."
 } > codex/skills/orc/SKILL.md
 

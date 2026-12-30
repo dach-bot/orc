@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Turns research into the smallest implementation plan that meets the goal, with acceptance criteria, scope boundaries, and milestones. Writes plan documents only.
-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep
+tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 effort: high
 ---
