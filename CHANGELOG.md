@@ -24,6 +24,7 @@ permission prompts.
   `PI_CODING_AGENT_DIR`, the variable Pi really uses. If you turned off Orc's copy in `~/.agents/skills`
   with `pi config`, as the 0.4 README advised, turn it on again.
 - **Generated files** are all in `generated/`. The tools of each copied agent come from its own `tools` line.
+- **License:** Orc is open source under the MIT license.
 - **README** starts with what Orc is, how to install it, which command to use when, and why.
 - **No permission prompts from agents:** every agent with Bash also has Write. Scripts and test data go
   into files, and each Bash call is one short command.

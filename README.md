@@ -2,10 +2,10 @@
 
 **Give your coding agent a task. Get back a change that was really run, reviewed, and is ready to commit.**
 
-Orc is a skill that orchestrates software development with AI coding agents. It turns one session of Claude
-Code, OpenAI Codex, Google Gemini (Antigravity CLI) or Pi into a team: your session hands out small jobs to
-nine specialist agents that research, plan, write code and review it. It checks what comes back and makes
-the decisions.
+Orc is an open-source skill that orchestrates software development with AI coding agents. It turns one
+session of Claude Code, OpenAI Codex, Google Gemini (Antigravity CLI) or Pi into a team: your session hands
+out small jobs to nine specialist agents that research, plan, write code and review it. It checks what comes
+back and makes the decisions.
 
 ## Install
 
@@ -212,3 +212,7 @@ and `skills/`: never edit them, run `./install.sh` again. To try a change first,
 </details>
 
 See the [changelog](CHANGELOG.md) for what changed and why.
+
+## License
+
+[MIT](LICENSE)
