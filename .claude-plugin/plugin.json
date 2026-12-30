@@ -1,7 +1,7 @@
 {
   "name": "orc",
-  "version": "0.4.0",
-  "description": "Multi-agent orchestration: /orc:loop takes one change to commit-ready with triaged two-family review; /orc:run routes research, feature, bug-fix and branch-review workflows",
+  "version": "0.5.0",
+  "description": "Multi-agent orchestration: /orc:loop takes one change to commit-ready with triaged two-family review; /orc:run routes research, feature, bug-fix and branch-review workflows; /orc:list closes finished work with a page of what was done and the user's own steps",
   "author": {
     "name": "Alex Gaziev"
   },

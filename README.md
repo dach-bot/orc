@@ -1,4 +1,4 @@
-# Orc — multi-agent workflows for Claude Code (and Pi, and Codex)
+# Orc — multi-agent workflows for Claude Code, Codex, Gemini and Pi
 
 Orc turns one Claude Code session into an orchestrator that delegates bounded jobs to specialist
 agents and keeps the decisions for itself.
@@ -7,6 +7,11 @@ agents and keeps the decisions for itself.
 |-------|--------------|
 | `/orc:loop <task or milestone>` | **Build loop.** Takes one change to commit-ready: contract → implement → run it → review by two model families → triage → fix only what blocks → check the delta → stop. At most two fix rounds. |
 | `/orc:run <task>` | **Workflow router.** Adversarial research (W1), feature (W2), bug fix (W3), branch review (W6), comment trim (W7), session mining, harness review. Implementation steps run through the build loop. |
+| `/orc:list <what to cover>` | **Closing page.** For finished work: what was done, then a checklist of the steps only you can do, each with commands, the expected result and what to do if it fails. The loop and the router make it by themselves when nothing is left to decide and you still have steps. It's a private artifact on claude.ai, or a local file where there is no artifact tool. |
+
+`/orc:run` picks a workflow for a whole task (research, plan, bug fix, branch review) and gates its phases
+with you; `/orc:loop` takes one agreed change to commit-ready, and `/orc:run` uses it for every
+implementation step.
 
 Claude Code has its own `/loop` and `/run`, so always type the `orc:` prefix.
 
@@ -47,22 +52,30 @@ The rules are in `skills/loop/SKILL.md`. These are the reasons:
 
 ## Install
 
-Claude Code:
+    ./install.sh
 
-    ./install.sh          # adds the local marketplace and installs the plugin; restart Claude Code
+This installs Orc for every tool it finds: Claude Code, Codex, Gemini (the Antigravity CLI, `agy`) and
+Pi. Start a new session afterwards. To update:
 
-Claude Code reads this folder live: whatever branch is checked out here is what runs. After an edit,
-start a new session or type `/reload-plugins`. Use a git worktree for changes you want to try first, and
-load it with `claude --plugin-dir <worktree>`.
+    git pull && ./install.sh
 
-Pi and Codex get generated copies. `agents/` and `skills/` are the only sources; `pi/` and `codex/` are
-generated and gitignored. Rerun the script after every edit:
+What goes where:
 
-    ./install-pi.sh       # regenerates pi/, links agents into ~/.pi/agent/agents, installs /skill:orc
-    ./install-codex.sh    # regenerates codex/, links the orc skill into ~/.agents/skills and the orc_* agents into ~/.codex/agents
+- **Claude Code:** the plugin `orc@claude-skills`. It is read live from this folder: whatever branch is
+  checked out here is what runs. To try a change first, use a git worktree and
+  `claude --plugin-dir <worktree>`.
+- **Codex, agy and Pi:** one shared skill, linked at `~/.agents/skills/orc`.
+- **Codex:** the `orc_*` agents, linked in `~/.codex/agents`. They run with your session's sandbox; the
+  read-only ones are only told not to edit.
+- **agy:** a plugin with the `orc-*` agents, copied by `agy plugin install`.
+- **Pi:** the `orc:*` agents, linked in `~/.pi/agent/agents`. They need a `subagent` tool, which is linked
+  from gazay-pi if you have it in `~/code/gazay-pi`. Without it, Pi runs each pass itself.
 
-In Codex, Orc's agents run with your session's sandbox; the read-only ones are only told not to edit.
-Pi reads `~/.agents/skills` too: if you use both, turn that copy off in Pi with `pi config`.
+Keep this folder: the tools read from it. `agents/` and `skills/` are the only files to edit. The copies
+for Codex, agy and Pi are generated in `generated/`, so run `./install.sh` again after an edit. The script
+never replaces a file that isn't Orc's; it tells you if one is in the way.
+
+`/orc:list` needs `jq`.
 
 Optional, for the second model family:
 
@@ -79,8 +92,9 @@ To avoid a permission prompt per run, allowlist `Bash(<orc path>/scripts/ext-rev
 | `snapshot.sh` | Prints a git tree id for the working tree, untracked files included, without touching the index |
 | `diff-stats.sh` | Counts added production, test and comment lines, and compares them with `--estimate` |
 | `ext-review.sh` | Runs Codex or agy read-only on one packet (brief plus diff or document) and checks that the answer is about that packet. Files of each run stay in `<repo>/.orc/`, which git ignores |
-| `sync-mirrors.sh` | Generates the Pi and Codex copies |
-| `test.sh` | Tests all of the above with stub CLIs in a few seconds. Run it after every edit |
+| `list-page.sh` | Checks the data of an `/orc:list` page with jq, names every step with a gap, and writes the page next to the data |
+| `sync-mirrors.sh` | Generates the copies for Codex, agy and Pi. `install.sh` runs it |
+| `test.sh` | Tests all of the above and `install.sh` with stub CLIs in a few seconds. Run it after every edit |
 
 ## Repository integration
 
