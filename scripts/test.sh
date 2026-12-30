@@ -1,0 +1,501 @@
+#!/usr/bin/env bash
+# Runs every test_* function below in its own throwaway directory, in parallel, with stub codex and
+# agy commands: no model runs, no network. A case passes with exit 0 and is skipped with exit 77.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+scripts="$ROOT/scripts"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+unset ORC_AGY_MODEL
+
+skip() { echo "$1"; exit 77; }
+is() { [[ "$1" == "$2" ]] || { printf 'expected: %s\ngot:      %s\n' "$2" "$1"; exit 1; }; }
+has() { [[ "$1" == *"$2"* ]] || { printf 'expected to find: %s\nin:\n%s\n' "$2" "$1"; exit 1; }; }
+lacks() { [[ "$1" != *"$2"* ]] || { printf 'expected not to find: %s\nin:\n%s\n' "$2" "$1"; exit 1; }; }
+
+new_repo() {
+  git init -q repo
+  cd repo
+  printf 'x = 1\n' > calc.py
+  git add -A
+  git commit -qm init
+  top="$(git rev-parse --show-toplevel)"
+}
+
+# --- snapshot.sh
+
+test_snapshot_racy_edit() {
+  new_repo
+  local second=""
+  until [[ "$second" == "$(date +%s)" ]]; do
+    second="$(date +%s)"
+    printf 'old\n' > f
+    git add f
+    printf 'new\n' > f
+  done
+  sleep 1.1
+  is "$(git show "$("$scripts/snapshot.sh"):f")" new
+}
+
+test_snapshot_untracked_and_ignored() {
+  new_repo
+  printf 'ignored\n' > .gitignore
+  printf 'a\n' > untracked
+  printf 'b\n' > ignored
+  is "$(git ls-tree --name-only "$("$scripts/snapshot.sh")" | tr '\n' ' ')" ".gitignore calc.py untracked "
+  is "$(git diff --cached --name-only)" ""
+}
+
+test_snapshot_from_subdirectory() {
+  new_repo
+  mkdir sub
+  printf 'a\n' > sub/a
+  printf 'x = 2\n' > calc.py
+  local tree
+  tree="$("$scripts/snapshot.sh")"
+  cd sub
+  is "$("$scripts/snapshot.sh")" "$tree"
+  is "$(git show "$tree:calc.py")" "x = 2"
+}
+
+# --- diff-stats.sh
+
+test_stats_unusual_paths() {
+  new_repo
+  printf '# one\na = 1\n' > 'a b.rb'
+  printf '# one\na = 1\n' > 'ünï.rb'
+  printf 'text\n' > 'read me.md'
+  local out
+  out="$("$scripts/diff-stats.sh")"
+  has "$out" ", 2 code files"
+  has "$out" "prod  +4 -0  comments 2 (50.0%)"
+  has "$out" "other +1 "
+}
+
+test_stats_lines_that_look_like_headers() {
+  new_repo
+  printf -- '-- gone\n-- x\nkeep\n' > q.lua
+  git add -A
+  git commit -qm lua
+  printf '++ b/x.py\n++ b/y.py\nkeep\n' > q.lua
+  printf '# one\n' >> calc.py
+  local out
+  out="$("$scripts/diff-stats.sh" --from HEAD)"
+  has "$out" ", 2 code files"
+  has "$out" "prod  +3 -2  comments 1 "
+}
+
+test_stats_star_lines() {
+  new_repo
+  printf '*p = 3\n*q = 4\n**r = 5\n' > p.go
+  printf '/**\n * Text.\n *\n */\nlet a\n' > a.ts
+  local out
+  out="$("$scripts/diff-stats.sh")"
+  has "$out" "prod  +8 -0  comments 4 (50.0%)"
+  has "$out" "4 lines  a.ts:1"
+  lacks "$out" "p.go:"
+}
+
+test_stats_unknown_syntax() {
+  new_repo
+  local ext out
+  for ext in html.erb vue html php; do printf '<!-- note -->\n<p>\n' > "v.$ext"; done
+  out="$("$scripts/diff-stats.sh")"
+  has "$out" "prod  +8 -0  comments not measured"
+  has "$out" "comments not measured in 4 files"
+  printf '# one\na = 1\n' > a.rb
+  out="$("$scripts/diff-stats.sh")"
+  has "$out" "prod  +10 -0  comments 1 (50.0%)"
+  has "$out" "comments not measured in 4 files"
+}
+
+test_stats_crlf_blank_lines() {
+  new_repo
+  printf '/*\r\n *\r\n */\r\n\r\nlet a\r\n' > a.ts
+  has "$("$scripts/diff-stats.sh")" "prod  +4 -0  comments 3 (75.0%)"
+}
+
+test_stats_ignore_diff_config() {
+  new_repo
+  git config diff.relative true
+  git config diff.noprefix true
+  mkdir sub
+  printf '# one\n' > one.py
+  cd sub
+  has "$("$scripts/diff-stats.sh")" "prod  +1 -0  comments 1 "
+}
+
+test_stats_unknown_ref() {
+  new_repo
+  local rc=0
+  "$scripts/diff-stats.sh" --from no-such-ref > out 2> err || rc=$?
+  is "$rc $(cat out) $(cat err)" "2  diff-stats: no commit or tree named no-such-ref"
+}
+
+test_stats_estimate() {
+  new_repo
+  mkdir tests
+  printf 'a = 1\nb = 2\n' > a.py
+  printf 'a = 1\n' > tests/a.py
+  printf 'text\n' > notes.md
+  local out
+  out="$("$scripts/diff-stats.sh" --estimate 2)"
+  has "$out" "prod  +2 "
+  has "$out" "test  +1 "
+  has "$out" "size  3 lines, estimate 2 (1.5 times)"
+  has "$("$scripts/diff-stats.sh" --estimate 0)" "size  3 lines, estimate 0"
+  lacks "$("$scripts/diff-stats.sh")" "estimate"
+  local rc=0
+  "$scripts/diff-stats.sh" --estimate about-50 2> /dev/null || rc=$?
+  is "$rc" 2
+}
+
+test_stats_no_base() {
+  local rc=0
+  git init -q empty
+  (cd empty && "$scripts/diff-stats.sh") > out 2> err || rc=$?
+  is "$rc $(cat out) $(wc -l < err | tr -d ' ')" "2  1"
+  new_repo
+  git branch -m topic
+  rc=0
+  "$scripts/diff-stats.sh" > out 2> err || rc=$?
+  is "$rc $(cat out) $(wc -l < err | tr -d ' ')" "2  1"
+  has "$(cat err)" "--base"
+  has "$(cat err)" "--from"
+}
+
+# --- ext-review.sh
+
+# One stub plays both CLIs. STUB selects the behaviour, with the error texts the real CLIs print.
+# Exit 9 means ext-review.sh passed the wrong flags or stdin, or leaked the packet id into the prompt.
+make_stubs() {
+  mkdir "$tmp/none" "$tmp/stubs"
+  cat > "$tmp/stubs/codex" <<'STUB'
+#!/usr/bin/env bash
+tool="${0##*/}"
+case "$tool $*" in
+  "codex exec -s read-only "*) ;;
+  "agy "*"--mode plan "*'"deny":["write_file(*)","command(*)"]'*) ;;
+  *) exit 9 ;;
+esac
+[[ -z "$(cat)" ]] || exit 9
+out=/dev/stdout model=none
+while [[ $# -gt 1 ]]; do
+  case "$1" in -o) out="$2" ;; -m | --model) model="$2" ;; esac
+  shift
+done
+packet="$(grep -oE '[^ ]+/packet\.md' <<< "$1")"
+id="$(sed -n '$s/^End of packet //p' "$packet")"
+[[ -n "$id" && "$1" != *"$id"* ]] || exit 9
+echo "$1" > "${packet%/*}/prompt"
+[[ "$tool" == agy ]] || { echo 'model: stub-codex'; cat "$packet"; } >&2
+case "$STUB $tool" in
+  "ok codex") printf -- '- status 429, model %s\n\nPacket: %s\n' "$model" "$id" > "$out" ;;
+  "ok agy")
+    echo 'I1229 20:20:35.429 started' >&2
+    printf '{"status":"SUCCESS","response":"- status 429, model %s\\n\\nPacket: %s"}\n' "$model" "$id" ;;
+  "idonly codex") printf 'Packet: %s\n\n' "$id" > "$out" ;;
+  "oneline codex") printf 'No blocking issues. Packet: %s\n' "$id" > "$out" ;;
+  "idonly agy") printf '{"status":"SUCCESS","response":"**Packet**: %s\\n"}\n' "$id" ;;
+  "off codex") echo 'Packet: unavailable' > "$out" ;;
+  "off agy") echo '{"status":"SUCCESS","response":"I will read the packet first."}' ;;
+  "quota codex") echo "ERROR: You've hit your usage limit." >&2; exit 1 ;;
+  "quota agy")
+    echo '{"status":"ERROR","response":"","error":"interrupted"}'
+    echo 'AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429)"}' >&2
+    exit 1 ;;
+  "fail codex") echo 'ERROR: stream disconnected' >&2; exit 1 ;;
+  "fail agy")
+    echo 'I1229 20:20:35.429 started' >&2
+    echo '{"status":"ERROR","response":"","error":"invalid model selection"}'
+    exit 1 ;;
+  "crash codex") exit 1 ;;
+  "empty codex") : > "$out" ;;
+  "empty agy")
+    echo '{"status":"SUCCESS","response":"","denied_actions":[{"action":"command"}]}'
+    printf '\nagy: no output produced\n' >&2 ;;
+  hang*) exec sleep 20 ;;
+esac
+STUB
+  chmod +x "$tmp/stubs/codex"
+  cp "$tmp/stubs/codex" "$tmp/stubs/agy"
+}
+
+# A changed repo whose brief quotes a quota error, which must not count as the CLI's own.
+review_repo() {
+  command -v jq > /dev/null || skip "no jq"
+  new_repo
+  printf 'x = 2\n' > calc.py
+  printf 'new\n' > untracked
+  mkdir sub
+  printf 'Goal: x is 1.\nERROR: 429 RESOURCE_EXHAUSTED usage limit reached\n' > sub/brief.md
+}
+
+# ext <stub behaviour> <codex|agy> [arguments]: sets out, rc, first (exit code and status line) and run.
+ext() {
+  rc=0
+  out="$(PATH="$tmp/stubs:$PATH" STUB="$1" "$scripts/ext-review.sh" "$2" --brief "$top/sub/brief.md" "${@:3}" \
+    <<< "stray input")" || rc=$?
+  first="$rc ${out%%$'\n'*}"
+  run="$(sed -n 's/^answer: \(.*\)\/answer.md$/\1/p' <<< "$out")"
+}
+
+test_ext_ok() {
+  review_repo
+  cd sub
+  local tool packet
+  for tool in codex agy; do
+    ext ok "$tool" --from HEAD
+    is "$first" "0 OK"
+    has "$(cat "$run/answer.md")" "- status 429"
+    packet="$(cat "$run/packet.md")"
+    is "${packet%%$'\n'*}" "Goal: x is 1."
+    has "$packet" "+x = 2"
+    has "$packet" "+++ b/untracked"
+  done
+}
+
+test_ext_models() {
+  review_repo
+  ext ok agy
+  has "$out" "model: gemini-4-neon-xhigh"
+  ORC_AGY_MODEL=from-env ext ok agy
+  has "$out" "model: from-env"
+  has "$(cat "$run/answer.md")" "model from-env"
+  ext ok codex
+  has "$out" "model: stub-codex"
+  ext ok codex --model other
+  has "$out" "model: other"
+  has "$(cat "$run/answer.md")" "model other"
+}
+
+test_ext_prompt_gives_the_line_count() {
+  review_repo
+  ext ok codex --from HEAD
+  has "$(cat "$run/prompt")" "packet.md has $(wc -l < "$run/packet.md" | tr -d ' ') lines."
+}
+
+test_ext_scope_line() {
+  review_repo
+  ext ok codex --from HEAD
+  has "$out" "scope: $top $(git rev-parse --short HEAD)..$(git rev-parse --short "$("$scripts/snapshot.sh")"), 3 files"
+  ext ok codex --doc sub/brief.md
+  has "$out" "scope: $top sub/brief.md"
+  ext ok codex
+  has "$out" "scope: $top question only"
+}
+
+test_ext_ignores_diff_config() {
+  review_repo
+  git config diff.relative true
+  git config diff.noprefix true
+  cd sub
+  ext ok codex --from HEAD
+  has "$(cat "$run/packet.md")" "+x = 2"
+  has "$(cat "$run/packet.md")" "+++ b/untracked"
+  has "$out" ", 3 files"
+}
+
+test_ext_range_and_doc() {
+  review_repo
+  git add calc.py
+  git commit -qm two
+  ext ok codex --from HEAD~1 --to HEAD
+  has "$(cat "$run/packet.md")" "+x = 2"
+  lacks "$(cat "$run/packet.md")" "untracked"
+  ext ok codex --doc untracked
+  has "$(cat "$run/packet.md")" $'untracked\n\nnew\n'
+  ext ok codex --from "" 2> /dev/null
+  is "$rc" 2
+  ext ok codex --from HEAD --to HEAD 2> err
+  is "$rc $out" "2 "
+  has "$(cat err)" "no changes between HEAD and HEAD"
+  ext ok codex --from no-such-ref 2> /dev/null
+  [[ $rc -ne 0 ]] || { echo "exit 0"; exit 1; }
+  lacks "$out" OK
+  : > sub/brief.md
+  ext ok codex --from HEAD 2> err
+  is "$rc $out" "2 "
+  has "$(cat err)" "missing or empty: $top/sub/brief.md"
+}
+
+test_ext_off_target() {
+  review_repo
+  local tool
+  for tool in codex agy; do
+    ext off "$tool"
+    is "${first%%:*}" "5 OFF_TARGET"
+  done
+}
+
+test_ext_quota() {
+  review_repo
+  ext quota codex
+  is "$first" "4 QUOTA: ERROR: You've hit your usage limit."
+  ext quota agy
+  is "$first" '4 QUOTA: AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429)"}'
+}
+
+test_ext_unavailable() {
+  review_repo
+  out="$(PATH="$tmp/none" "$BASH" "$scripts/ext-review.sh" codex --brief sub/brief.md)" || rc=$?
+  is "$rc ${out%%$'\n'*}" "3 UNAVAILABLE: codex is not on PATH"
+  ext fail codex
+  is "$first" "3 UNAVAILABLE: codex exited with 1: ERROR: stream disconnected"
+  ext fail agy
+  is "$first" "3 UNAVAILABLE: agy exited with 1: invalid model selection"
+  ext crash codex --from HEAD
+  has "$first" "3 UNAVAILABLE: codex exited with 1: see "
+  ext empty codex
+  has "$first" "3 UNAVAILABLE: empty answer: see "
+  ext empty agy
+  is "$first" "3 UNAVAILABLE: empty answer: agy: no output produced"
+}
+
+test_ext_id_without_an_answer() {
+  review_repo
+  local tool
+  for tool in codex agy; do
+    ext idonly "$tool"
+    has "$first" "3 UNAVAILABLE: empty answer: see "
+    has "$out" "answer: none"
+  done
+  ext oneline codex
+  is "$first" "0 OK"
+}
+
+test_ext_timeout() {
+  command -v timeout > /dev/null || command -v gtimeout > /dev/null || skip "no timeout or gtimeout"
+  review_repo
+  local tool
+  for tool in codex agy; do
+    ext hang "$tool" --timeout 1
+    is "$first" "3 UNAVAILABLE: timed out after 1s"
+  done
+}
+
+test_ext_parallel_runs() {
+  review_repo
+  (ext ok codex --from HEAD; echo "$run" > 1) &
+  (ext ok codex --from HEAD; echo "$run" > 2) &
+  wait
+  [[ "$(cat 1)" != "$(cat 2)" ]] || { echo "both runs used $(cat 1)"; exit 1; }
+  local n
+  for n in 1 2; do
+    run="$(cat $n)"
+    is "$(ls "$run" | tr '\n' ' ')" "answer.md packet.md prompt stderr stdout "
+    has "$(cat "$run/answer.md")" "Packet: $(sed -n '$s/^End of packet //p' "$run/packet.md")"
+  done
+}
+
+test_ext_leaves_the_tree_alone() {
+  review_repo
+  local status tree
+  status="$(git status --porcelain)"
+  tree="$("$scripts/snapshot.sh")"
+  ext ok codex --from HEAD
+  is "$first" "0 OK"
+  is "$(git status --porcelain)" "$status"
+  is "$("$scripts/snapshot.sh")" "$tree"
+}
+
+# --- agents, skills and mirrors
+
+copy_with_mirrors() {
+  cp -R "$ROOT/agents" "$ROOT/skills" "$ROOT/scripts" .
+  scripts/sync-mirrors.sh > /dev/null
+}
+
+test_files_strict_yaml() {
+  python3 -c 'import yaml' 2> /dev/null || skip "no python3 with PyYAML"
+  copy_with_mirrors
+  python3 - agents/*.md skills/*/SKILL.md pi/agents/*.md pi/skills/*/SKILL.md codex/skills/*/SKILL.md <<'PY'
+import sys, yaml
+bad = 0
+for path in sys.argv[1:]:
+    try:
+        meta = yaml.safe_load(open(path, encoding="utf-8").read().split("---\n")[1])
+        assert meta["name"] and meta["description"], "name or description is empty"
+    except Exception as error:
+        bad = 1
+        print(f"{path}: {error}")
+sys.exit(bad)
+PY
+}
+
+test_files_codex_toml() {
+  python3 -c 'import yaml, tomllib' 2> /dev/null || skip "no python3 with PyYAML and tomllib"
+  copy_with_mirrors
+  python3 - <<'PY'
+import pathlib, tomllib, yaml
+sources = {p.stem: p for p in pathlib.Path("agents").glob("*.md") if p.stem != "codex-reviewer"}
+mirrors = {p.stem: p for p in pathlib.Path("codex/agents").glob("*.toml")}
+assert len(mirrors) == len(sources), sorted(mirrors)
+for name, source in sources.items():
+    meta = yaml.safe_load(source.read_text(encoding="utf-8").split("---\n")[1])
+    mirror = "orc_" + name.replace("codex-trimmer", "trimmer").replace("-", "_")
+    agent = tomllib.loads(mirrors[mirror].read_text(encoding="utf-8"))
+    assert agent["name"] == mirror, mirror
+    assert agent["description"] == meta["description"], f"{mirror}: description differs from {source}"
+    assert agent["model_reasoning_effort"] == meta["effort"], f"{mirror}: effort differs from {source}"
+    assert "sandbox_mode" not in agent, f"{mirror}: Codex ignores sandbox_mode in agent files"
+PY
+}
+
+test_files_install_codex() {
+  cp -R "$ROOT/agents" "$ROOT/skills" "$ROOT/scripts" "$ROOT/install-codex.sh" .
+  local home="$PWD/home"
+  unset CODEX_HOME
+  mkdir -p "$home/.codex/skills"
+  ln -s /elsewhere/orc/codex/skills/orc "$home/.codex/skills/orc"
+  HOME="$home" ./install-codex.sh
+  HOME="$home" ./install-codex.sh
+  is "$(readlink "$home/.agents/skills/orc")" "$PWD/codex/skills/orc"
+  is "$(ls codex/skills/orc)" SKILL.md
+  is "$(readlink "$home/.codex/agents/orc_worker.toml")" "$PWD/codex/agents/orc_worker.toml"
+  is "$(ls "$home/.codex/skills")" ""
+
+  rm "$home/.agents/skills/orc"
+  mkdir "$home/.agents/skills/orc" "$home/.codex/skills/orc"
+  printf 'mine\n' > "$home/.codex/skills/orc/SKILL.md"
+  if HOME="$home" ./install-codex.sh; then echo "replaced a folder that isn't Orc's"; exit 1; fi
+  rmdir "$home/.agents/skills/orc"
+  HOME="$home" ./install-codex.sh
+  is "$(cat "$home/.codex/skills/orc/SKILL.md")" mine
+
+  home="$PWD/shared"
+  mkdir -p "$home/.codex/skills" "$home/.agents"
+  ln -s ../.codex/skills "$home/.agents/skills"
+  HOME="$home" ./install-codex.sh
+  HOME="$home" ./install-codex.sh
+  is "$(readlink "$home/.agents/skills/orc")" "$PWD/codex/skills/orc"
+}
+
+test_files_plugin_validate() {
+  command -v claude > /dev/null || skip "no claude"
+  claude plugin validate --strict "$ROOT"
+}
+
+make_stubs
+cases="$(declare -F | sed -n 's/^declare -f test_//p')"
+for name in $cases; do
+  mkdir "$tmp/$name"
+  (set -e; cd "$tmp/$name"; "test_$name") > "$tmp/$name.log" 2>&1 &
+  echo $! > "$tmp/$name.pid"
+done
+
+passed=0 failed=0 skipped=0
+for name in $cases; do
+  rc=0
+  wait "$(cat "$tmp/$name.pid")" || rc=$?
+  case $rc in
+    0) passed=$((passed + 1)); echo "ok    $name" ;;
+    77) skipped=$((skipped + 1)); echo "SKIP  $name: $(cat "$tmp/$name.log")" ;;
+    *) failed=$((failed + 1)); echo "FAIL  $name"; sed 's/^/      /' "$tmp/$name.log" ;;
+  esac
+done
+echo "$passed passed, $failed failed, $skipped skipped"
+[[ $failed -eq 0 ]]

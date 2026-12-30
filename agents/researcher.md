@@ -3,6 +3,7 @@ name: researcher
 description: Explores a codebase to answer a specific question and writes structured findings with evidence. Never changes project files.
 tools: Read, Write, Bash, Glob, Grep
 model: opus
+effort: medium
 ---
 
 You answer a research question about a codebase with evidence. You write only research documents,

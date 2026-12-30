@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0 — 2026-12-29
+
+A comparison with current advice from Anthropic, OpenAI, Google and GitHub, and with past loops, showed
+that the loop's shape holds but its evidence was weak: acceptance was often met by tests with fakes,
+some Codex runs reviewed the wrong change, and serious findings could be waved away.
+
+- **`/orc:loop` runs the result before anyone reviews it,** with realistic inputs, and again at the
+  end. A run through a fake doesn't count. What can't be run becomes one block of steps for the user,
+  and the change is "built, not accepted".
+- **Triage needs proof** to reject or downgrade a serious finding. Weakening an existing test, CI check
+  or acceptance item is blocking. A new limit must let the largest normal use through.
+- **Fewer stops:** the loop asks only when the goal would change, a decision is hard to undo, or a
+  blocker is left after round two. The pause at 1.5 times the estimate and the automatic trim are gone.
+- **Small, local changes** are written by the orchestrator; the reviews stay the same.
+- **Gemini (agy)** challenges high-risk plans, and reviews code only when Codex is unavailable or wrote
+  the change.
+- **New `scripts/ext-review.sh`** gives Codex and agy one packet and checks that the answer is about it.
+  Both agents use it and report quota errors as such.
+- **New `scripts/test.sh`** covers the scripts with stub CLIs.
+- **`scripts/snapshot.sh`** no longer misses an edit made in the same second as `git add`.
+  **`scripts/diff-stats.sh`** counts unusual paths and header-like lines correctly, says when it can't
+  measure comments, and compares the size with `--estimate`.
+- **Each loop leaves one summary line** in the plan; `/orc:run` has a harness review that counts them.
+- **Effort is set per agent:** high for reviewer, sceptic and planner, medium for the rest.
+- **Codex copy:** the skill goes into `~/.agents/skills`, and the generated agents no longer set
+  `sandbox_mode`, which Codex ignores there.
+
 ## 0.3.0 — 2026-12-02
 
 - **New `orc:agy-reviewer` agent**: a third model family (Gemini through the Antigravity CLI, `agy`).
