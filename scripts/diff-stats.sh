@@ -27,11 +27,22 @@ if [[ -z "$from" ]]; then
       done
     fi
   fi
-  from="$(git merge-base "$base" HEAD)"
+  from="$(git merge-base "$base" HEAD 2>/dev/null)" || {
+    echo "diff-stats: no commit to compare with (base: ${base:-none found}); pass --base <ref> or --from <tree-ish>" >&2
+    exit 2
+  }
 fi
 [[ -n "$to" ]] || to="$("$here/snapshot.sh")"
+for ref in "$from" "$to"; do
+  git rev-parse --verify --quiet "$ref^{tree}" >/dev/null || {
+    echo "diff-stats: no commit or tree named $ref" >&2
+    exit 2
+  }
+done
 
-git diff -U0 --no-color --no-ext-diff "$from" "$to" | awk -v scope="${from:0:10}..${to:0:10}" '
+git -C "$(git rev-parse --show-toplevel)" -c core.quotePath=off diff -U0 --inter-hunk-context=0 \
+  --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$from" "$to" -- |
+awk -v scope="${from:0:10}..${to:0:10}" '
 function kind(path) {
   if (path ~ /(^|\/)(plans|\.agent|node_modules|vendor)\// || path ~ /\/generated\// ||
       path ~ /\.(lock|md|json|svg|snap|sql)$/ || path ~ /schema\.gql$/) return "other"
@@ -52,30 +63,37 @@ function is_comment(line, st) {
   }
   if (st == "slash") {
     if (line ~ /^\/\/ *(eslint-|@ts-|prettier-ignore|go:)/) return 0
-    return (line ~ /^(\/\/|\/\*|\*)/)
+    return (line ~ /^(\/\/|\/\*|\*([ \t\/]|$))/)
   }
   return 0
 }
+function path_in(header) { sub(/\t$/, "", header); return substr(header, 7) }
+function hunk_lines(range,  parts) { return split(range, parts, ",") == 2 ? parts[2] + 0 : 1 }
+function count(k) { return added[k] && !measured[k] ? "not measured" : comments[k] + 0 }
 function close_block() {
   if (block_len >= 3) blocks[++nblocks] = sprintf("%4d lines  %s:%d", block_len, file, block_start)
   block_len = 0
 }
-/^--- / { old = substr($0, 7); next }
-/^\+\+\+ / {
+!old_left && !new_left && /^--- / { old = path_in($0); next }
+!old_left && !new_left && /^\+\+\+ / {
   close_block()
-  file = ($0 == "+++ /dev/null") ? old : substr($0, 7); k = kind(file); st = style(file)
+  file = ($0 == "+++ /dev/null") ? old : path_in($0); k = kind(file); st = style(file)
   if (k != "other") files[file] = 1
   next
 }
 /^@@ / {
   close_block()
   split($3, a, ","); lineno = substr(a[1], 2) + 0
+  old_left = hunk_lines($2); new_left = hunk_lines($3)
   next
 }
 /^\+/ {
-  text = substr($0, 2); sub(/^[ \t]+/, "", text)
+  new_left--
+  text = substr($0, 2); sub(/^[ \t]+/, "", text); sub(/\r$/, "", text)
   if (text == "") { lineno++; next }
   added[k]++
+  if (st != "none") measured[k]++
+  else if (k != "other") unmeasured[file] = 1
   if (k != "other" && is_comment(text, st)) {
     comments[k]++
     if (block_len == 0) block_start = lineno
@@ -86,16 +104,18 @@ function close_block() {
   lineno++
   next
 }
-/^-/ { removed[k]++; next }
+/^-/ { old_left--; removed[k]++; next }
 END {
   close_block()
   n = 0; for (f in files) n++
-  pc = comments["prod"] + 0; pa = added["prod"] + 0
-  tc = comments["test"] + 0; ta = added["test"] + 0
+  nu = 0; for (f in unmeasured) nu++
+  pm = measured["prod"]
   printf "scope %s, %d code files\n", scope, n
-  printf "prod  +%d -%d  comments %d (%.1f%%)\n", pa, removed["prod"] + 0, pc, pa ? 100 * pc / pa : 0
-  printf "test  +%d -%d  comments %d\n", ta, removed["test"] + 0, tc
+  printf "prod  +%d -%d  comments %s%s\n", added["prod"], removed["prod"], count("prod"),
+    pm ? sprintf(" (%.1f%%)", 100 * comments["prod"] / pm) : ""
+  printf "test  +%d -%d  comments %s\n", added["test"], removed["test"], count("test")
   printf "other +%d (plans, docs, generated, lockfiles)\n", added["other"] + 0
+  if (nu) printf "comments not measured in %d files (comment syntax not known)\n", nu
   if (nblocks) {
     for (i = 2; i <= nblocks; i++) {
       v = blocks[i]; j = i - 1

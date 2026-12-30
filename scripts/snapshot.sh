@@ -8,7 +8,8 @@ trap 'rm -f "$idx"' EXIT
 
 real_index="$(git rev-parse --git-path index)"
 if [[ -f "$real_index" ]]; then
-  cp "$real_index" "$idx"
+  # git re-reads files that are not older than the index, so the copy must keep the index's mtime.
+  cp -p "$real_index" "$idx"
 else
   rm -f "$idx"
 fi

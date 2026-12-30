@@ -63,19 +63,19 @@ Pi and Codex get generated copies. `agents/` and `skills/` are the only sources;
 After editing an agent or skill, rerun the matching install script (or `scripts/sync-mirrors.sh`).
 
 Optional: the [Codex CLI](https://github.com/openai/codex) (`codex login`) for the cross-model
-reviewer and trimmer. Without it those passes are skipped and the orchestrator says so. Allowlist
-`Bash(codex:*)` to avoid a permission prompt per run.
+reviewer and trimmer. Without it those passes are skipped and the orchestrator says so.
 
-Optional: the Antigravity CLI (`agy`, signed in) for the third-family pass, Gemini 4 Hydrogen by
-default. It runs with `--mode plan`, which proposes instead of editing. Allowlist `Bash(agy:*)`.
+Optional: the Antigravity CLI (`agy`, signed in) and `jq` for the third-family pass, Gemini 4 Neon by
+default (`ORC_AGY_MODEL` changes it). It runs in plan mode with file writes and commands denied.
+
+To avoid a permission prompt per run, allowlist `Bash(<orc path>/scripts/ext-review.sh:*)`, and
+`Bash(codex:*)` for the trimmer.
 
 ## Codex CLI notes
 
-- `codex exec review` (built-in review) takes a scope flag (`--base`, `--commit`, `--uncommitted`)
-  and no prompt. `codex exec -s read-only "<prompt>"` takes a prompt and no scope flag. The loop uses
-  the second, because it needs to pass the contract and the decision log.
-- Always add `< /dev/null`, or Codex waits on stdin, and `-o <file>` to capture the final message.
-- `--color never` works on `codex exec`, not on `codex exec review`.
+- Reviews go through `scripts/ext-review.sh`, which puts the contract, the decision log and the diff
+  in one packet and checks that the answer is about that packet. A branch review passes
+  `--from <merge-base>`.
 - No agent may pass `--dangerously-bypass-approvals-and-sandbox`.
 
 ## Repository integration

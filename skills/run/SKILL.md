@@ -75,7 +75,7 @@ workflows below runs through it.
    example: how it works today, the alternatives, and the operational or migration implications.
    Give one independent question to `orc:agy-reviewer` in research mode when agy is available.
 2. A synthesis draft from you, with options A/B/C and one **Recommended**.
-3. In parallel: `orc:sceptic` tries to break the recommendation, `orc:codex-reviewer` (Mode B)
+3. In parallel: `orc:sceptic` tries to break the recommendation, `orc:codex-reviewer`
    argues against it from the code, and `orc:agy-reviewer` challenges it when available.
 4. Verify what they dispute, revise, and report where they disagreed rather than averaging them.
 
@@ -99,7 +99,7 @@ Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
 ### W6. Branch review: before merge, or when the user asks for a review
 
 1. In parallel: `orc:reviewer` (contract taken from the plan or PR description), and
-   `orc:codex-reviewer` in Mode A (`--base <base>`) unless the user says "skip codex". Add
+   `orc:codex-reviewer` with `--from <merge-base>` unless the user says "skip codex". Add
    `orc:sceptic` and `orc:agy-reviewer` (review mode) for high-risk changes.
 2. Merge the findings, tag their sources, verify the disputed ones, and triage each as FIX /
    FOLLOW-UP / REJECT with reasons.

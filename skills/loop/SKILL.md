@@ -64,7 +64,7 @@ in the decision log. Check once whether Codex and agy are available (`command -v
 `command -v agy`).
 
 **High risk only:** before implementing, send the approach to `orc:sceptic` (and to
-`orc:codex-reviewer` in Mode B and `orc:agy-reviewer` in challenge mode, in parallel, when
+`orc:codex-reviewer` and `orc:agy-reviewer` in challenge mode, in parallel, when
 available). Triage their findings the same way as in step 3, and update the contract with what you
 accept. Skip this for low-risk work.
 
@@ -86,7 +86,7 @@ only touches comments this loop added and reviewers see the code as it will ship
 
 - `orc:reviewer`, with the contract, the scope (`git diff <BASE> <latest snapshot>`), and the
   decision log.
-- `orc:codex-reviewer` in Mode B with the same three inputs, when Codex is available. A different
+- `orc:codex-reviewer` with the same three inputs, when Codex is available. A different
   model family is the point. If Codex wrote the change, use `orc:reviewer` alone with the
   `orc:sceptic` in its place.
 - `orc:agy-reviewer` in review mode with the same three inputs, when agy is available: a third

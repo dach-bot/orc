@@ -66,7 +66,7 @@ skill_body() {
 }
 
 {
-  printf -- '---\nname: orc\ndescription: %s\n---\n\n' "Orc multi-agent workflows for Pi: adversarial research, feature, bug fix, branch review, comment trim, and the build loop (implement, review with two or three model families, triage, fix only what blocks)."
+  printf -- '---\nname: orc\ndescription: "%s"\n---\n\n' "Orc multi-agent workflows for Pi: adversarial research, feature, bug fix, branch review, comment trim, and the build loop (implement, review with two or three model families, triage, fix only what blocks)."
   skill_body "Delegate each specialist pass with the \`subagent\` tool (\`subagent({ agent: \"orc:reviewer\", task: \"...\", agentScope: \"user\" })\`). If no subagent tool is available, run each pass inline under its own heading and keep its role boundaries. Where the text below says \"spawn\" an agent, use the subagent tool; where it names an \`orc:loop\` skill, follow the build loop section of this file."
 } > pi/skills/orc/SKILL.md
 
