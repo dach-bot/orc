@@ -16,15 +16,12 @@ fixed, and when to stop.
 
 - **One bounded job per agent.** Each one gets a single question or scope and a required output. You
   pass forward short, evidence-based summaries, never raw transcripts.
-- **You coordinate; agents do the work.** Implementation goes to `orc:worker`, unless the user asks
-  you to do it inline. If the user interrupts agent spawning, switch to inline.
+- **You coordinate; agents do the work.** Implementation goes through `orc:loop`, which says when
+  `orc:worker` writes the code and when you do. If the user interrupts agent spawning, switch to inline.
 - **Gate the phases, not the steps.** Check with the user between research, plan and implementation,
   unless they asked for autonomy. Inside an approved phase, keep going.
 - **Findings are hypotheses.** Reviewers and sceptics always find something. You verify and triage
-  each finding (FIX / FOLLOW-UP / REJECT, as in `orc:loop`), and only FIX items go back to a worker.
-- **Decisions go in the plan, not the code.** Rationale, accepted risks and rejected alternatives
-  belong in the plan's decision log and the PR description. Workers are told not to write them as
-  comments.
+  each finding as in `orc:loop`, and only a FIX starts more work.
 - **Follow the repo.** Its plan, git, command and knowledge-base rules apply to you and every agent.
   In Playbook: update `plans/<branch>/PLAN.md` first, and read `.agent/knowledge/` for the area.
   Agents' intermediate documents (research, reviews, findings) go in `plans/<branch>/tmp/`; only
@@ -57,17 +54,14 @@ fixed, and when to stop.
 
 **Codex and agy.** Check once with `command -v codex` and `command -v agy`. Always go through the
 `codex-*` and `agy-*` agents, never call `codex` or `agy` inline: their transcripts are long. If one
-is unavailable, run without it and say so; never claim an independent review that didn't happen. A
-finding several model families reached independently deserves more weight. When they contradict each
-other on something checkable, check it yourself.
+is unavailable, use the next reviewer in line, as in `orc:loop`; never claim a review that didn't
+happen. When models contradict each other on something checkable, check it yourself.
 
 ## Workflows
 
 ### Build loop: one change to commit-ready
 
-Use the `orc:loop` skill. It runs: contract → worker → trim → reviewer + Codex → triage → fix only
-blocking → verify the delta → stop, with at most two fix rounds. Every implementation step in the
-workflows below runs through it.
+Use the `orc:loop` skill. Every implementation step in the workflows below runs through it.
 
 ### W1. Adversarial research: a decision with several viable options
 
@@ -94,13 +88,13 @@ Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
 1. `orc:researcher` finds the root cause and the smallest fix, with a reproduction.
 2. For a hot path, a shared interface or a danger zone, `orc:sceptic` checks the fix for regressions.
    Gate if the fix is ambiguous.
-3. `orc:loop`, with acceptance being "the reproduction now passes as a regression spec".
+3. `orc:loop`, with acceptance being the reproduction, run the way the user hit it, plus a regression spec.
 
 ### W6. Branch review: before merge, or when the user asks for a review
 
 1. In parallel: `orc:reviewer` (contract taken from the plan or PR description), and
-   `orc:codex-reviewer` with `--from <merge-base>` unless the user says "skip codex". Add
-   `orc:sceptic` and `orc:agy-reviewer` (review mode) for high-risk changes.
+   `orc:codex-reviewer` with `--from <merge-base>` unless the user says "skip codex". If Codex is
+   unavailable or wrote the change, use `orc:agy-reviewer`. Add `orc:sceptic` for high-risk changes.
 2. Merge the findings, tag their sources, verify the disputed ones, and triage each as FIX /
    FOLLOW-UP / REJECT with reasons.
 3. Write `plans/<branch>/tmp/REVIEW.md`: the verdict, then the FIX items with `file:line` and the fix,
@@ -111,7 +105,7 @@ Output: `plans/<branch>/tmp/FINDINGS.md`. Carry the decision into `PLAN.md`.
 
 `orc:codex-trimmer` over the branch diff (base resolved from `origin/HEAD`, then `master`/`main`).
 For a large diff, run one trimmer per directory group in parallel. Report its before and after counts
-and anything it reverted. `orc:loop` already trims automatically.
+and anything it reverted. Nothing trims automatically.
 
 ### Session mining
 

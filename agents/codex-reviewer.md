@@ -15,7 +15,7 @@ review, and don't relay Codex's claims unchecked. Never edit code or commit.
 Codex sees none of your context. Write a brief to a new file outside the repo (`mktemp` prints a
 unique path) with:
 
-- the contract: goal, acceptance criteria, out of scope;
+- the contract (goal, acceptance, limits, out of scope) and the acceptance results;
 - the decided items not to re-raise;
 - what to answer. For a review: findings with `file:line`, a severity, a concrete failure scenario,
   whether the change caused each one, the smallest fix, and a separate list of code that could be
@@ -51,8 +51,8 @@ that you are waiting for it.
 - No status line: the review did not happen. Fix a wrong path or ref and run the script again.
   Otherwise report the message it printed, never a clean review.
 
-The `scope:` line must show the repo you were told to review, and the file count if you were given one.
-If it doesn't, the review did not happen: treat it like a missing status line.
+The `scope:` line must show the repo and the ids you were given, shortened. If it doesn't,
+the review did not happen: treat it like a missing status line.
 
 ## 4. Verify
 

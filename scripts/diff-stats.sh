@@ -5,18 +5,22 @@
 #   diff-stats.sh                       # branch so far, including uncommitted work
 #   diff-stats.sh --from <tree> --to <tree>   # one loop round, from two snapshot.sh ids
 #   diff-stats.sh --base main
+#   diff-stats.sh --estimate 120        # also prints production plus test lines against the estimate
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-base="" from="" to=""
+base="" from="" to="" estimate=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
     --from) from="$2"; shift 2 ;;
     --to) to="$2"; shift 2 ;;
+    --estimate) estimate="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+[[ -z "$estimate" || "$estimate" =~ ^[0-9]+$ ]] || { echo "--estimate takes a number of lines, not: $estimate" >&2; exit 2; }
 
 if [[ -z "$from" ]]; then
   if [[ -z "$base" ]]; then
@@ -42,7 +46,7 @@ done
 
 git -C "$(git rev-parse --show-toplevel)" -c core.quotePath=off diff -U0 --inter-hunk-context=0 \
   --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$from" "$to" -- |
-awk -v scope="${from:0:10}..${to:0:10}" '
+awk -v scope="${from:0:10}..${to:0:10}" -v estimate="$estimate" '
 function kind(path) {
   if (path ~ /(^|\/)(plans|\.agent|node_modules|vendor)\// || path ~ /\/generated\// ||
       path ~ /\.(lock|md|json|svg|snap|sql)$/ || path ~ /schema\.gql$/) return "other"
@@ -115,6 +119,10 @@ END {
     pm ? sprintf(" (%.1f%%)", 100 * comments["prod"] / pm) : ""
   printf "test  +%d -%d  comments %s\n", added["test"], removed["test"], count("test")
   printf "other +%d (plans, docs, generated, lockfiles)\n", added["other"] + 0
+  if (estimate != "") {
+    size = added["prod"] + added["test"]
+    printf "size  %d lines, estimate %d%s\n", size, estimate, (estimate > 0 ? sprintf(" (%.1f times)", size / estimate) : "")
+  }
   if (nu) printf "comments not measured in %d files (comment syntax not known)\n", nu
   if (nblocks) {
     for (i = 2; i <= nblocks; i++) {

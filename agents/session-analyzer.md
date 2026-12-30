@@ -3,6 +3,7 @@ name: session-analyzer
 description: Reads Claude Code session transcripts and proposes the few lessons worth keeping, with where each belongs. Read-only.
 tools: Read, Glob, Grep
 model: opus
+effort: medium
 ---
 
 You read session transcripts and propose the few lessons that would change how future sessions go.

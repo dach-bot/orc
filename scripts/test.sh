@@ -135,6 +135,24 @@ test_stats_unknown_ref() {
   is "$rc $(cat out) $(cat err)" "2  diff-stats: no commit or tree named no-such-ref"
 }
 
+test_stats_estimate() {
+  new_repo
+  mkdir tests
+  printf 'a = 1\nb = 2\n' > a.py
+  printf 'a = 1\n' > tests/a.py
+  printf 'text\n' > notes.md
+  local out
+  out="$("$scripts/diff-stats.sh" --estimate 2)"
+  has "$out" "prod  +2 "
+  has "$out" "test  +1 "
+  has "$out" "size  3 lines, estimate 2 (1.5 times)"
+  has "$("$scripts/diff-stats.sh" --estimate 0)" "size  3 lines, estimate 0"
+  lacks "$("$scripts/diff-stats.sh")" "estimate"
+  local rc=0
+  "$scripts/diff-stats.sh" --estimate about-50 2> /dev/null || rc=$?
+  is "$rc" 2
+}
+
 test_stats_no_base() {
   local rc=0
   git init -q empty
@@ -181,7 +199,7 @@ case "$STUB $tool" in
     printf '{"status":"SUCCESS","response":"- status 429, model %s\\n\\nPacket: %s"}\n' "$model" "$id" ;;
   "idonly codex") printf 'Packet: %s\n\n' "$id" > "$out" ;;
   "oneline codex") printf 'No blocking issues. Packet: %s\n' "$id" > "$out" ;;
-  "idonly agy") printf '{"status":"SUCCESS","response":"Packet: %s\\n"}\n' "$id" ;;
+  "idonly agy") printf '{"status":"SUCCESS","response":"**Packet**: %s\\n"}\n' "$id" ;;
   "off codex") echo 'Packet: unavailable' > "$out" ;;
   "off agy") echo '{"status":"SUCCESS","response":"I will read the packet first."}' ;;
   "quota codex") echo "ERROR: You've hit your usage limit." >&2; exit 1 ;;
@@ -263,7 +281,7 @@ test_ext_prompt_gives_the_line_count() {
 test_ext_scope_line() {
   review_repo
   ext ok codex --from HEAD
-  has "$out" "scope: $top $(git rev-parse --short "HEAD^{tree}")..$(git rev-parse --short "$("$scripts/snapshot.sh")"), 3 files"
+  has "$out" "scope: $top $(git rev-parse --short HEAD)..$(git rev-parse --short "$("$scripts/snapshot.sh")"), 3 files"
   ext ok codex --doc sub/brief.md
   has "$out" "scope: $top sub/brief.md"
   ext ok codex
@@ -421,6 +439,7 @@ for name, source in sources.items():
     agent = tomllib.loads(mirrors[mirror].read_text(encoding="utf-8"))
     assert agent["name"] == mirror, mirror
     assert agent["description"] == meta["description"], f"{mirror}: description differs from {source}"
+    assert agent["model_reasoning_effort"] == meta["effort"], f"{mirror}: effort differs from {source}"
 PY
 }
 

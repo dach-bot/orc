@@ -56,7 +56,7 @@ if [[ -n "$from" ]]; then
     echo "ext-review: no changes between $from and $to in $top" >&2
     exit 2
   fi
-  scope="$top $(git rev-parse --short "$from^{tree}")..$(git rev-parse --short "$to^{tree}"), $files files"
+  scope="$top $(git rev-parse --short "$from")..$(git rev-parse --short "$to"), $files files"
 else
   scope="$top ${doc:-question only}"
 fi
@@ -118,7 +118,7 @@ else
   error="$(jq -r '.error // empty' "$run/stdout" 2>/dev/null || true; cat "$run/stderr")"
 fi
 
-if [[ $rc -eq 0 ]] && grep -q '[[:alnum:]]' <<< "$(sed "s/Packet://; s/$id//" "$reply" 2>/dev/null)"; then
+if [[ $rc -eq 0 ]] && grep -q '[[:alnum:]]' <<< "$(sed "s/[Pp]acket//g; s/$id//g" "$reply" 2>/dev/null)"; then
   answer="$reply"
   grep -qF "$id" "$answer" || finish 5 "OFF_TARGET: the answer does not carry the packet's id"
   finish 0 OK

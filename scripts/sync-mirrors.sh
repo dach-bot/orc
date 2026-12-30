@@ -45,7 +45,7 @@ for src in agents/*.md; do
   {
     printf 'name = "%s"\n' "$cname"
     printf 'description = "%s"\n' "${desc//\"/\\\"}"
-    printf 'model_reasoning_effort = "high"\n'
+    printf 'model_reasoning_effort = "%s"\n' "$(field "$src" effort)"
     printf 'sandbox_mode = "%s"\n' "$(codex_sandbox "$name")"
     # TOML literal string: no escape processing, so backslashes in the prompt survive verbatim.
     printf "developer_instructions = '''\n"
@@ -66,7 +66,7 @@ skill_body() {
 }
 
 {
-  printf -- '---\nname: orc\ndescription: "%s"\n---\n\n' "Orc multi-agent workflows for Pi: adversarial research, feature, bug fix, branch review, comment trim, and the build loop (implement, review with two or three model families, triage, fix only what blocks)."
+  printf -- '---\nname: orc\ndescription: "%s"\n---\n\n' "Orc multi-agent workflows for Pi: adversarial research, feature, bug fix, branch review, comment trim, and the build loop (implement, run it, review with two model families, triage, fix only what blocks)."
   skill_body "Delegate each specialist pass with the \`subagent\` tool (\`subagent({ agent: \"orc:reviewer\", task: \"...\", agentScope: \"user\" })\`). If no subagent tool is available, run each pass inline under its own heading and keep its role boundaries. Where the text below says \"spawn\" an agent, use the subagent tool; where it names an \`orc:loop\` skill, follow the build loop section of this file."
 } > pi/skills/orc/SKILL.md
 
@@ -75,7 +75,7 @@ skill_body() {
   skill_body "## Running Orc inside Codex (overrides the text below)
 
 - Specialists are the \`orc_*\` agents: \`orc:researcher\` → \`orc_researcher\`, \`orc:planner\` → \`orc_planner\`, \`orc:worker\` → \`orc_worker\`, \`orc:reviewer\` → \`orc_reviewer\`, \`orc:sceptic\` → \`orc_sceptic\`, \`orc:session-analyzer\` → \`orc_session_analyzer\`, \`orc:codex-trimmer\` → \`orc_trimmer\`, \`orc:agy-reviewer\` → \`orc_agy_reviewer\`.
-- There is no \`orc:codex-reviewer\` here. You are already the Codex model family, so wherever the text asks for it, get the second opinion from Claude: run \`claude -p\` read-only with the same contract, scope and decision log when the Claude CLI is available, otherwise a second \`orc_reviewer\` pass. Say which one ran. Ignore the \`command -v codex\` checks below.
+- There is no \`orc:codex-reviewer\` here. You are already the Codex model family, so wherever the text asks for it, the second reviewer is Claude: run \`claude -p\` read-only with the same contract, scope, decision log and acceptance results. If the Claude CLI is unavailable, use the next reviewer in line. Say which one ran.
 - Where the text names an \`orc:loop\` skill, follow the build loop section of this file."
 } > codex/skills/orc/SKILL.md
 
